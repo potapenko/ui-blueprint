@@ -31,3 +31,21 @@ weight/fitfactor and no claimactualImageViewrepresentation. Cause unresolved;
 stop after initial+same-token/settled correction, no thirdvariation/newmechanism.
 Only fixture/plan changed; SDK/native product remainsunchanged. Exactevidence and
 scope /Volumes/Develop-2TB/Develop/tmp/uib-symbol-oracle-07pmfoxr/RESULT.md.
+
+
+Follow-up boundedstrategy afterrootdccccf08: original publicUIView/UIImageView
+observation, NOTanotherImageRenderer. SameoneImagechain onownfixture; enumerate
+originalwindow publicsubviews/typedUIImageView.image, compare lifecycle ofonly
+image mount/unmount/remount forattribution, not class/rectcoincidence. If only
+wholehostingview exists, no drawHierarchy/crop sourceproof and stop. If original
+imageviewattributed, publicmetadata/drawcompletion must bechecked separately.
+Write set onlynewfocusedfixture+thisplan; noSDK/product/nativeconsumeredits.
+
+
+Originalview follow-up result: no addressableimageUIView. SameonePID29634
+present→absent→present exposesidentical4witnesses(UIWindow,UITransitionView,
+UIDropShadowView,SwiftUI._UIHostingView), all1920×1080,UIImageViewcount0,hostchildren0.
+NativePNGdisappears/remountmatches; no view-node lifecyclecorresponds toImage.
+No drawHierarchy/wholehostingcrop performed, no newrepresentationproof. Stopthis
+path; SDK/nativeconsumerunchanged. Evidence /Volumes/Develop-2TB/Develop/tmp/
+uib-original-image-yw5tthte/RESULT.md. Boundednegative, notuniversalplatformclaim.
