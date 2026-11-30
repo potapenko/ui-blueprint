@@ -69,3 +69,20 @@ resolves and installs the exact release source through the ordinary local flow.
 Update current release status only from actual GitHub evidence. No binary download,
 Apple signature, Homebrew tap publication or source-only tag alone is claimed as
 proof of successful local installation.
+
+### Update the shared installation after every release
+
+Immediately after verifying the published tag, the builds and releases chat uses
+the tag-pinned installer to update the operator's shared `~/.local` installation
+and matching skill. This is a standing release step and requires no reminder.
+
+Verify the user's normal command from outside the checkout in a fresh login shell
+with its usual PATH:
+
+```sh
+/bin/zsh -lic 'cd / && command -v uiblueprint && uiblueprint --version'
+```
+
+Before reporting completion, confirm that the path is `~/.local/bin/uiblueprint`
+and the reported version matches the published tag. If installation or verification
+fails, keep this step open and resolve the failure through the managed installer.
