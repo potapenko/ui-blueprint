@@ -40,7 +40,12 @@ Evidence owner retains captures in
 internal runtime /tmp/uib-gpui-incomplete-gpzudylt. Processes exited.
 Build scratch remains while review/consumer verification is pending.
 
-Pending: non-author review of shared lifecycle change and consumer qualification
-on b2c31ef0. Consumer must update its vendored SDK, preserve anchors and capture
+Non-author review: source chat01a1e565 completed review of c0f6986c with no
+blocking lifecycle findings and handed the revision to the builds/release owner.
+The reviewer inspected ordering, preserved checks and the10-test protocol; it
+did not claim an independently rerun full test suite.
+
+Pending: consumer qualification on b2c31ef0. Consumer must update its vendored SDK, preserve anchors and capture
 schedule, then report full result/coverage. A newer CLI alone cannot update SDK.
-No release requested until the candidate is accepted; release chat owns publication.
+Release chat owns publication after the accepted SDK review. Consumer acceptance
+of the original catalog failure remains separate and pending.
