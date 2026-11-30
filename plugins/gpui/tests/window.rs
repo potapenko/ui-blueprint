@@ -502,3 +502,38 @@ fn erased_marker_reports_gap_and_keeps_original_click_target(cx: &mut TestAppCon
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn request_between_paint_and_retirement_waits_for_its_own_frame(cx: &mut TestAppContext) {
+    let (handle, _) = setup(cx);
+    let session = cx
+        .update_window(handle, |_, window, cx| {
+            let session = Session::for_window(window, cx).unwrap();
+            let deferred = session.clone();
+            // This effect runs after draw, ahead of WindowProbe's retirement effect.
+            window.defer(cx, move |window, _| {
+                deferred
+                    .request(
+                        Request::capture(
+                            "after-paint",
+                            "fixture",
+                            Duration::from_secs(2),
+                            1_048_576,
+                        ),
+                        window,
+                    )
+                    .unwrap();
+            });
+            window.render_frame(cx);
+            session
+        })
+        .unwrap();
+    cx.run_until_parked();
+    cx.update_window(handle, |_, window, _| {
+        let capture = session.take(window).unwrap().unwrap();
+        assert!(capture.mount("content").is_some());
+        assert!(capture.mount("fixed").is_some());
+        assert!(capture.to_json(&session, window).is_ok());
+    })
+    .unwrap();
+}

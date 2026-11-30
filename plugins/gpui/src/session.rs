@@ -125,6 +125,7 @@ impl Session {
         state.pending = Some(Pending {
             request,
             started: Instant::now(),
+            after_frame: state.frame,
             samples: Vec::new(),
             component,
             metadata: None,

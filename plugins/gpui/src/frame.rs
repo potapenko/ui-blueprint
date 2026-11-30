@@ -47,6 +47,7 @@ pub(crate) struct FrameMetadata {
 pub(crate) struct Pending {
     pub request: Request,
     pub started: Instant,
+    pub after_frame: u64,
     pub samples: Vec<Sample>,
     pub component: Option<Mounted>,
     pub metadata: Option<FrameMetadata>,
@@ -218,7 +219,14 @@ impl State {
         if self.current.len() + missing.len() > 256 {
             self.frame_error = Some(Error::Limit);
         }
-        if let Some(mut pending) = self.pending.take() {
+        // A request admitted after paint belongs to the next layout pass. The
+        // preceding frame's retirement must not consume its empty sample set.
+        if self
+            .pending
+            .as_ref()
+            .is_some_and(|pending| self.frame > pending.after_frame)
+            && let Some(mut pending) = self.pending.take()
+        {
             let error = self.capture_error(&pending, &missing);
             if let Some(error) = error {
                 self.result = Some(Err(error));

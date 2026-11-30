@@ -128,3 +128,21 @@ gap8→18, scroll/remount/resize and private-ID exclusion. Matched paste/capture
 continuation passed on/off. Workspace/rows/footer/overlay pixels matched; CUA cursor
 pixels prevent a full-toolbar bitmap equality claim. No universal renderer-tree,
 Linux/mobile, client parity, installation or release claim follows from this SDK.
+
+### Requests admitted after paint
+
+A request can be admitted after a draw's paint and before its queued retirement
+callback. It belongs to the next layout pass. Retirement of the preceding draw
+must leave that request pending; an empty sample set from that draw is not its
+capture result. The SDK records the frame at admission and only seals a request
+after a newer frame has collected it. Required anchors, current samples, deadlines
+and all publication checks are unchanged.
+
+`cargo build --manifest-path plugins/gpui/Cargo.toml --example deferred_sheet --locked`
+builds the native regression fixture. Copy the executable to an owned internal
+temporary runtime directory and run it with an existing directory beneath its
+`TMPDIR` as the sole argument. It exits after three scheduled captures without
+manual draw or UI input: after-paint admission, normal root, and `surface` component.
+Root captures contain window_root/content `(0,0,390,797)`, surface
+`(20,100,300,200)` and leaf `(20,100,80,30)` in logical window pixels. Component
+capture contains only surface/leaf at the same coordinates; it is not full coverage.
