@@ -3,6 +3,20 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.16.1
+
+- Fix GPUI SDK requests admitted after paint but before the preceding frame's
+  retirement callback. The previous frame now leaves the request pending; only
+  a newer collected frame can consume it, avoiding an empty IncompleteScope
+  result from the wrong frame.
+- Preserve required anchors, current-sample checks, request deadlines, identity,
+  API, canonical format and all limits. Owned deferred Sheet root/component
+  regressions and the negative control qualify the corrected lifecycle.
+- Update the consuming application's vendored GPUI SDK from this exact source
+  release and rebuild its diagnostic app. A newer CLI alone does not update the
+  producer. Phone Paywall client acceptance remains with its owner; this release
+  does not claim the client's original failure is resolved without its result.
+
 ## 0.16.0
 
 - Add an explicitly integrated Debug Simulator `BlueprintFontResolutionProbe`
