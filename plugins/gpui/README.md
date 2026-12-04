@@ -111,6 +111,22 @@ For on/off package the same binary in a NEW temp destination with `--off`; use
 identical actions and serialize native input/instances. Off emits no Snapshot.
 Stop only the owned PID; all images remain, and only owned non-image output retires.
 
+### Registration-only paint control
+
+The native executable accepts `native SYSTEM_TEMP_OUTPUT on|off|registered`.
+Use the same binary and an owned internal runtime directory for each launch.
+`off` omits registration and markers; `registered` installs WindowProbe without
+application markers; `on` installs both. None schedules a capture at startup.
+The registration-only control has no required anchors and its capture buttons
+remain disabled. Use `on` for normal capture and marker coverage checks.
+
+Before any request, compare ordinary content, input and a shown deferred overlay.
+Then capture in `on` and verify the displayed frame again. The focused
+`cargo test --manifest-path plugins/gpui/Cargo.toml --locked --test registration`
+compares painted quads across all three modes, subsequent draws and a later
+capture. It does not prove GPU presentation or physical iOS behavior; those
+need separately attributed native observations from the application's owner.
+
 ## Compatibility, source basis and qualification
 `Configuration::new` / `Session::new` / `Request::new(...selected...)` retain the
 exact-subset API. Do not double-instrument one native occurrence with two sessions.

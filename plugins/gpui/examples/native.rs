@@ -5,7 +5,7 @@ use gpui_kit::{prelude::*, *};
 fn main() {
     let args: Vec<_> = std::env::args().collect();
     let Some(directory) = args.get(1) else {
-        eprintln!("usage: native SYSTEM_TEMP_OUTPUT [off]");
+        eprintln!("usage: native SYSTEM_TEMP_OUTPUT [off|registered]");
         return;
     };
     let directory = std::path::PathBuf::from(directory);
@@ -21,7 +21,14 @@ fn main() {
     );
     let build = std::env::var("UIB_EXAMPLE_BUILD")
         .expect("caller supplies exact binary SHA-256 in UIB_EXAMPLE_BUILD");
-    let enabled = args.get(2).is_none_or(|value| value != "off");
+    let mode = match args.get(2).map(String::as_str) {
+        None | Some("on") => "on",
+        Some("off") => "off",
+        Some("registered") => "registered",
+        _ => panic!("expected on, off or registered"),
+    };
+    let registered = mode != "off";
+    let enabled = mode == "on";
     let run = format!(
         "run-{}-{}",
         std::process::id(),
@@ -34,20 +41,18 @@ fn main() {
         .with_assets(gpui_kit::assets::Assets)
         .run(move |cx| {
             gpui_kit::init(cx);
-            if enabled {
+            if registered {
                 uiblueprint_gpui::register(
                     uiblueprint_gpui::Configuration::application(
                         "org.uiblueprint.gpui-example",
                         &build,
                         &run,
                     )
-                    .required_anchors(&[
-                        "content",
-                        "toolbar",
-                        "workspace",
-                        "rows",
-                        "input_frame",
-                    ]),
+                    .required_anchors(if enabled {
+                        &["content", "toolbar", "workspace", "rows", "input_frame"]
+                    } else {
+                        &[]
+                    }),
                     cx,
                 )
                 .expect("valid Debug app attribution before window creation");
@@ -69,11 +74,7 @@ fn main() {
                 |window, cx| cx.new(|cx| support::WindowView::new(window, cx, enabled, directory)),
             )
             .expect("open diagnostic window");
-            println!(
-                "ready pid={} mode={}",
-                std::process::id(),
-                if enabled { "on" } else { "off" }
-            );
+            println!("ready pid={} mode={}", std::process::id(), mode);
             let background = cx.background_executor().clone();
             cx.spawn(async move |cx| {
                 loop {
