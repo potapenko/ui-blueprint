@@ -46,6 +46,40 @@ fn fixed_owner_inventory_and_lower_caps_are_checked_before_publication() {
     assert_eq!(bad.validate(), Err(HostError::InvalidLimits));
 }
 #[test]
+fn larger_channel_uses_the_declared_parent_and_worker_grants() {
+    let mut profile = limits();
+    profile.parent_bytes = 16 * MIB;
+    profile.output_bytes = MIB;
+    profile.request_output_bytes = 3 * MIB;
+    let buffers = ParentBuffers::new(profile, 256).unwrap();
+    drop(
+        buffers
+            .reserve(
+                BufferClass::Output {
+                    group: 0,
+                    channel: 0,
+                },
+                MIB,
+            )
+            .unwrap(),
+    );
+    assert!(matches!(
+        buffers.reserve(
+            BufferClass::Output {
+                group: 0,
+                channel: 0
+            },
+            MIB + 1
+        ),
+        Err(HostError::ResourceLimit)
+    ));
+    profile.parent_bytes = MIB;
+    assert!(ParentBuffers::new(profile, 256).is_err());
+    profile.output_bytes = usize::MAX;
+    assert!(profile.validate().is_err());
+}
+
+#[test]
 fn returned_frame_lease_does_not_borrow_or_block_other_worker_slots() {
     let buffers = ParentBuffers::new(limits(), 256).expect("pool");
     let before = buffers.usage();

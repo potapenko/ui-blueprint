@@ -1,6 +1,6 @@
 # D05 working-memory enforcement
 
-- Node type: leaf; domain: `uib.development.d05-work`; contract: `UIB.D05-WORK@1`.
+- Node type: leaf; domain: `uib.development.d05-work`; contract: `UIB.D05-WORK@2`.
 - Clauses: `UIB.D05-WORK.PROFILE`, `.GUARD`, `.SUPERVISOR`, `.PROOF`.
 - Authority: Active / Evolving; implementation/runtime acceptance: none.
 - Authority source: ROADMAP/PLAN.UIB@1, accepted designdb629fc and [registration packet](../../../plans/ui-blueprint/packets/D05-runtime-registration.md).
@@ -20,7 +20,7 @@
 | Parent owned buffers/control roots |32MiB total; fallible setup before children |
 | Inbound operation |One/session,2MiB; caller fills reserved InputLease |
 | Native ingress |Two registered helper streams/session,512KiB each, separate slots |
-| Canonical output |512KiB/channel,3 channels,2MiB cumulative/request; smaller caller limits govern |
+| Canonical output |Explicit channel and request byte budgets, representable by the existing u32 wire fields. The channel must fit the declared worker and parent allocations. Prior profiles of 512KiB/channel and 2MiB/request retain their meaning. |
 | Completion groups |8 total; charge active/returned leases until actual release |
 | Cleanup allowance |1s after terminalization, then quarantine rather than false release |
 | Worker threads/helpers |One operation thread+allocation-free watchdog; at most2 registered native helpers/session |
@@ -38,6 +38,8 @@ Reservation differs from usage/RSS. Exclude allocator headers/rounding/internal
 bookkeeping, code/OS buffers, stacks, SDK/helper/pixels and user application's memory;
 name separate owners, never zero cost. Request/prove supported stack ceilings
 (initial target8MiB main/1MiB watchdog) separately. No address-space/RSS-cap claim.
+
+The 2026-12-10 capacity instruction removes the independent 512KiB/2MiB profile-validation ceilings. Parent preallocation charges all channel slots before worker admission. Actual allocator grants, exact-length checks, ACK, cancellation and cleanup still bind every operation. A URL-mode single-channel observation can use its request grant for that channel.
 
 ## UIB.D05-WORK.GUARD — before allocation
 

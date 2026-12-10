@@ -264,6 +264,7 @@ async function scopeOffline(){
     const before=await old.example(owned,b());const original=JSON.parse(await fs.readFile(capture,'utf8'));
     const after=await helper.example(owned,b());const updated=JSON.parse(await fs.readFile(capture,'utf8'));
     assert.equal(original[0].provider.setup.collector.max_nodes,16);
+    assert.equal(updated[0].host_limits.output_bytes,updated[0].host_limits.request_output_bytes);
     assert.equal(updated[0].provider.setup.collector.max_nodes,50);
     assert.equal(updated[0].provider.setup.collector.max_methods,164);
     assert.equal(updated[0].provider.selection.max_visited_nodes,75);
@@ -404,10 +405,11 @@ async function live(){
           assert.equal(JSON.parse(panel.stdout).artifact.data.result.data.nodes.length,60);
           await page.evaluate(()=>{
             const root=document.createElement('section');root.id='many-handles';document.body.append(root);
-            for(let i=1;i<230;i++){const child=document.createElement('span');child.hidden=true;root.append(child);}
+            for(let i=1;i<230;i++)root.append(document.createElement('button'));
           });
           const many=await invoke(ws,page.url(),'#many-handles',4,['--json']);
           assert.equal(JSON.parse(many.stdout).artifact.data.result.data.nodes.length,230);
+          assert(many.bytes.length>512*1024);
           console.log('PASS source-sized panels, 32/33/60/230 elements and late rooted identity checks');
 
         }

@@ -457,6 +457,9 @@ async function example(args,bootstrap=null){
     const {elements,visits,maxDepth}=bootstrap.shape;
     const {selection,setup}=input.connection.provider;
     const frame=host.output_bytes;
+    // URL Observe publishes exactly one channel. Give it the request grant while
+    // keeping each CDP reply independently bounded by its transport profile.
+    host.output_bytes=outputBytes;
     input.request.artifact.data.limits={max_elements:elements,max_depth:Math.max(1,maxDepth),
       max_output_bytes:outputBytes,deadline_ms:Math.max(1,Math.floor(bootstrap.remaining()))};
     selection.max_visited_nodes=visits;

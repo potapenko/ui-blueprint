@@ -3,7 +3,7 @@ import CoreGraphics
 import Darwin
 
 @main struct WindowCaptureChecks {
-    @MainActor static func main() throws {
+    @MainActor static func main() async throws {
         let root = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
         var count = 0
         func expect(_ value: Bool) { precondition(value); count += 1 }
@@ -71,6 +71,21 @@ import Darwin
         let large = try acquisition.imageDimensions(width:4096,height:4096,scale:2)
         expect(large.0 == 8192 && large.1 == 8192)
         refuses { _ = try acquisition.imageDimensions(width:Double(Int.max),height:2,scale:1) }
+        let reply: Int = try await CaptureLifecycle.callback(stage: "fixture", deadline: ProcessInfo.processInfo.systemUptime + 2) {
+            $0(7, nil); $0(99, nil)
+        }
+        expect(reply == 7)
+        do {
+            let _: Int = try await CaptureLifecycle.callback(stage: "fixture", deadline: ProcessInfo.processInfo.systemUptime + 0.03) { _ in }
+            preconditionFailure("expected timeout")
+        } catch OwnedCaptureError.timeout { count += 1 }
+        let waiting = Task { @MainActor () throws -> Int in
+            try await CaptureLifecycle.callback(stage: "fixture", deadline: ProcessInfo.processInfo.systemUptime + 2) { _ in }
+        }
+        await Task.yield()
+        waiting.cancel()
+        do { _ = try await waiting.value; preconditionFailure("expected cancellation") }
+        catch OwnedCaptureError.cancelled { count += 1 }
         try FileManager.default.removeItem(at:link)
         try FileManager.default.removeItem(at:options.output)
         print("Native window capture boundary checks: \(count) passed")

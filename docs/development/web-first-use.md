@@ -181,8 +181,7 @@ An explicit --max-visited-nodes sets the caller’s visit budget for each pass. 
 URL mode counts Elements, all DOM nodes and relative depth under the held component
 before Observe. The Rust request uses these counts, reserves the geometry method
 calls including final viewport verification and cleanup, and uses the remaining
-operation time. Its current host profile permits 512 KiB per canonical channel
-and 2 MiB per request. A resource or identity refusal produces no synthetic
+operation time. The single observed channel uses the 2 MiB host request grant. CDP messages retain a separate 512 KiB budget. A resource or identity refusal produces no synthetic
 replacement. Legacy exact-ID mode retains its original profile.
 
 - 0: complete result within requested scope.

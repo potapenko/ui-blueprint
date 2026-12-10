@@ -105,7 +105,7 @@ enum CaptureAdmission { case legacyRun, parentOwned }
         begin: (@escaping @Sendable (Value?, (any Error)?) -> Void) -> Void) async throws -> Value {
         let gate = CaptureReply<CaptureTransfer<Value>>()
         let timer = DispatchSource.makeTimerSource(queue: .global())
-        timer.setEventHandler { gate.finish(.failure(OwnedCaptureError.timeout(stage))) }
+        timer.setEventHandler { @Sendable in gate.finish(.failure(OwnedCaptureError.timeout(stage))) }
         let fire = UInt64(exactly: (deadline * 1_000_000_000).rounded(.up))
         timer.schedule(deadline: fire.map(DispatchTime.init(uptimeNanoseconds:)) ?? .distantFuture)
         timer.resume()

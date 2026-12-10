@@ -89,7 +89,7 @@ do not infer labels from selectors or promise text inventory from these fields.
 
 URL mode sizes the observation from the actual held subtree. It counts Elements,
 all DOM nodes and relative depth, then gives Rust the remaining operation time.
-The current host profile admits 512 KiB per canonical channel and 2 MiB per request.
+The single observed channel uses the host request grant of 2 MiB (including CLI framing); each CDP message has a separate 512 KiB budget.
 Both global selection passes check uniqueness under their time budget. Set
 `--max-visited-nodes N` to supply your own visit budget.
 Large components can remain partial or refuse. Do not automatically retry or enlarge

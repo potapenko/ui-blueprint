@@ -38,8 +38,14 @@ impl HostLimits {
             (self.parent_bytes, 32 * MIB),
             (self.input_bytes, 2 * MIB),
             (self.ingress_bytes, 512 * 1024),
-            (self.output_bytes, 512 * 1024),
-            (self.request_output_bytes, 2 * MIB),
+            // The fixed worker control packs the per-channel and total grants as two u32s.
+            (
+                self.output_bytes,
+                self.parent_bytes
+                    .min(self.worker_bytes)
+                    .min(u32::MAX as usize),
+            ),
+            (self.request_output_bytes, u32::MAX as usize),
             (self.completion_groups, MAX_GROUPS),
             (self.control_bytes, 4096),
             (self.retained_domain_bytes, 64 * MIB),
