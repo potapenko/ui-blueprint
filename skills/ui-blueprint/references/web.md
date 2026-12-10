@@ -45,7 +45,7 @@ change debugging settings, or assume another tool's connection grants this one.
 A timeout alone does not prove a permission denial or an absent browser/skill.
 
 The helper retains exact URL/component binding throughout; permission waits do not
-increase the1000ms geometry-collection deadline or any collection quota. The agent
+change the authorized target or component. The agent
 must allow enough shell-command time (at least180s for both possible permission waits)
 and keep the command observable while handling prompts. A caller timeout must not be
 shorter than this documented workflow. It closes only its own sessions/sockets.
@@ -87,9 +87,11 @@ do not infer labels from selectors or promise text inventory from these fields.
 
 ## Limits and failures
 
-The caller is deliberately bounded: URL-mode collection requests 32 output nodes,
-depth 8, 128 KiB and 1000 ms, with a 32-node / 109-method collector cap. Both selection passes walk the root document to establish uniqueness within their time budget.
-Pass `--max-visited-nodes N` to set an explicit visit budget. No visit or depth cap applies by default.
+URL mode sizes the observation from the actual held subtree. It counts Elements,
+all DOM nodes and relative depth, then gives Rust the remaining operation time.
+The current host profile admits 512 KiB per canonical channel and 2 MiB per request.
+Both global selection passes check uniqueness under their time budget. Set
+`--max-visited-nodes N` to supply your own visit budget.
 Large components can remain partial or refuse. Do not automatically retry or enlarge
 limits; a newly selected smaller scope must still answer the user's authorized task.
 

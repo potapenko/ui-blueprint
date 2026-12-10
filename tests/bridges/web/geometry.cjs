@@ -36,8 +36,9 @@ Real Rust Observe -> Inspect -> Measure(width,height) supplies facts and coverag
 Browser connection waits at most 60s for Chrome permission. The worker opens its
 own browser connection and may require a second Allow. Preparation then has a 75s
 bracket including worker attach (60s); each metadata call still has a 2s limit.
-URL mode collects 32 nodes/depth8/128KiB/1000ms
-(collector cap32 nodes/109 methods). Legacy mode keeps collector16/methods100/64KiB/250ms. No automatic quota retry.
+URL mode sizes visits, elements, depth and methods from the held component.
+The worker uses the remaining operation time and negotiated host byte budgets.
+Legacy mode keeps collector16/methods100/64KiB/250ms. No automatic retry.
 A matching diagnostics-capable CLI is required; safe enum/count reasons go to stderr.
 
 Legacy exact-ID mode is unchanged (cannot mix modes):
@@ -248,10 +249,31 @@ function selectComponent(options){
   if(!(this instanceof Document))return {status:found===this.root&&found.isConnected&&found.ownerDocument===expected&&found.parentNode===this.parent?'selected':'stale'};
   return {status:'selected',root:found,document:expected,parent:found.parentNode};
 }
-function heldCurrent(){
+function heldCurrent(options){
   'use strict';
-  return {current:this.document===document&&this.root instanceof Element&&this.root.isConnected
-    &&this.root.ownerDocument===document&&this.root.parentNode===this.parent};
+  const root=this.root;
+  if(this.document!==document||!(root instanceof Element)||!root.isConnected
+    ||root.ownerDocument!==document||root.parentNode!==this.parent)return {current:false};
+  // Size only this held light-DOM subtree. No attributes, text or geometry.
+  const end=performance.now()+options.remainingMs;
+  let node=root,depth=0,maxDepth=0,elements=0,visits=0;
+  while(node){
+    if(performance.now()>=end)return {timeout:true};
+    visits++;
+    if(node instanceof Element)elements++;
+    if(node.firstChild){
+      node=node.firstChild;
+      maxDepth=Math.max(maxDepth,++depth);
+      continue;
+    }
+    while(node!==root&&!node.nextSibling){
+      if(performance.now()>=end)return {timeout:true};
+      node=node.parentNode;depth--;
+    }
+    if(node===root)break;
+    node=node.nextSibling;
+  }
+  return {current:true,elements,visits,maxDepth};
 }
 
 async function openBootstrap(options){
@@ -336,8 +358,14 @@ async function openBootstrap(options){
     const backend=await describeRoot(root);
     args={...args,surface:binding.surface,document:binding.document,root:backend};
     const current=await metadata();
-    if(JSON.stringify(current)!==JSON.stringify(binding)||(await invoke(container,heldCurrent,true)).value?.current!==true)throw failure('stale_target');
-    return {args,binding,close,remaining:()=>{
+    if(JSON.stringify(current)!==JSON.stringify(binding))throw failure('stale_target');
+    const shape=(await invoke(container,heldCurrent,true)).value;
+    if(shape?.timeout===true)throw failure('selection_deadline');
+    if(shape?.current!==true)throw failure('stale_target');
+    if(![shape.elements,shape.visits,shape.maxDepth].every(Number.isSafeInteger)
+      ||shape.elements<1||shape.visits<shape.elements||shape.maxDepth<0||shape.maxDepth>=shape.visits)throw failure('cdp_invalid_reply');
+    if(shape.visits>0xffffffff||3*shape.elements+14>0xffffffff)throw failure('selection_limit',2);
+    return {args,binding,shape,close,remaining:()=>{
       const left=deadline-performance.now();if(left<=0)throw failure('bootstrap_deadline');return left;
     },revalidate:async()=>{
       if(await target()!==args.target)throw failure('stale_target');
@@ -420,9 +448,23 @@ function inputs(args,binding,outputBytes=FRAME,requestMs=250){
 }
 
 async function example(args,bootstrap=null){
-  const outputBytes=bootstrap?131072:FRAME,requestMs=bootstrap?1000:250;
-  const binding=bootstrap?bootstrap.binding:await metadata(args),input=inputs(args,binding,outputBytes,requestMs);
-  if(bootstrap){input.connection.provider.setup.collector.max_nodes=32;input.connection.provider.setup.collector.max_methods=109;}
+  const binding=bootstrap?bootstrap.binding:await metadata(args);
+  const input=inputs(args,binding);
+  const host=input.connection.host_limits;
+  const outputBytes=bootstrap?host.request_output_bytes:FRAME;
+  const inputBytes=bootstrap?host.input_bytes:131072;
+  if(bootstrap){
+    const {elements,visits,maxDepth}=bootstrap.shape;
+    const {selection,setup}=input.connection.provider;
+    const frame=host.output_bytes;
+    input.request.artifact.data.limits={max_elements:elements,max_depth:Math.max(1,maxDepth),
+      max_output_bytes:outputBytes,deadline_ms:Math.max(1,Math.floor(bootstrap.remaining()))};
+    selection.max_visited_nodes=visits;
+    Object.assign(setup.transport,{frame_bytes:frame,message_bytes:frame});
+    Object.assign(setup.cdp,{max_message_bytes:frame,result_bytes:frame,event_bytes:outputBytes});
+    Object.assign(setup.collector,{max_nodes:elements,max_methods:3*elements+14,
+      max_reply_bytes:frame,max_total_reply_bytes:outputBytes,io_read_bytes:outputBytes});
+  }
   if(args.browserSession)input.connection.attach_deadline_ms=60000;
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'uib-web-geometry-')),owned=[];let child=null,closed=null;
   const started=performance.now();
@@ -443,7 +485,7 @@ async function example(args,bootstrap=null){
   }
   try{
     const connection=await json('connection.json',input.connection),request=await json('request.json',input.request);
-    const observed=await call(['observe','--connection',connection,'--request',request,'--worker',args.worker,'--max-input-bytes','131072','--max-output-bytes',String(outputBytes),
+    const observed=await call(['observe','--connection',connection,'--request',request,'--worker',args.worker,'--max-input-bytes',String(inputBytes),'--max-output-bytes',String(outputBytes),
       ...(bootstrap?['--diagnostics-json','--max-diagnostic-bytes','4096']:[])]);
     const diagnostic=bootstrap?parseObserveDiagnostic(observed.stderr,observed.code):null;
     if(![0,4].includes(observed.code)||!observed.bytes.length){
@@ -462,7 +504,7 @@ async function example(args,bootstrap=null){
     // can publish it; no saved-data DTO or JSON re-encoding is involved.
     if(args.json)return {code:observed.code,bytes:observed.bytes};
     const file=await save('observe.json',observed.bytes);
-    const inspected=await call(['inspect','--snapshot',file,'--ref',JSON.stringify(key),'--view','design','--max-input-bytes','131072','--max-output-bytes',String(outputBytes)]);
+    const inspected=await call(['inspect','--snapshot',file,'--ref',JSON.stringify(key),'--view','design','--max-input-bytes',String(inputBytes),'--max-output-bytes',String(outputBytes)]);
     if(inspected.code!==0)throw failure(`inspect_refused_exit_${inspected.code}`,inspected.code);
     process.stdout.write(inspected.bytes);
     console.log('Component parts: reported layout_bounds, source-native roles and reported children; normalized names/roles not requested.');
@@ -480,7 +522,7 @@ async function example(args,bootstrap=null){
         anchors:[{element:key,frame_kind:'layout_bounds',coordinate_space:space,fraction:0,axis:'x'}],quantity_kind:'length',units:space.units,
         applies_when:{platform:null,input_mode:null,text_scale:null}}}};
       const q=await json(`${operation}.json`,query);
-      const measured=await call(['measure','--snapshot',file,'--query',q,'--space',space.id,'--max-input-bytes','131072','--max-output-bytes',String(outputBytes),'--json']);
+      const measured=await call(['measure','--snapshot',file,'--query',q,'--space',space.id,'--max-input-bytes',String(inputBytes),'--max-output-bytes',String(outputBytes),'--json']);
       if(![0,4].includes(measured.code))throw failure(`measure_refused_exit_${measured.code}`,measured.code);
       const result=JSON.parse(measured.bytes);assert.equal(result.artifact.kind,'measurement');assert.deepStrictEqual(result.artifact.data.snapshot,snapshot);
       console.log(`${operation}: ${JSON.stringify(result.artifact.data.result)}`);if(measured.code===4)exit=4;

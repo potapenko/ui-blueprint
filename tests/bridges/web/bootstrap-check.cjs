@@ -151,7 +151,7 @@ async function offline(){
       else if(q.method==='DOM.getDocument')result={root:{nodeType:9,backendNodeId:1}};
       else if(q.method==='Page.createIsolatedWorld')result={executionContextId:1};
       else if(q.method==='Runtime.evaluate')result={result:{objectId:'document'}};
-      else if(q.method==='Runtime.callFunctionOn')result={result:q.params.returnByValue?{value:q.params.functionDeclaration.includes('heldCurrent')?{current:true}:{status:mode==='remount'?'stale':'selected'}}:{objectId:'container'}};
+      else if(q.method==='Runtime.callFunctionOn')result={result:q.params.returnByValue?{value:q.params.functionDeclaration.includes('heldCurrent')?{current:true,elements:1,visits:1,maxDepth:0}:{status:mode==='remount'?'stale':'selected'}}:{objectId:'container'}};
       else if(q.method==='Runtime.getProperties')result={result:[{name:'status',value:{value:mode==='malformed-status'?'constructor':'selected'}},{name:'root',value:{objectId:'element'}}]};
       else if(q.method==='DOM.describeNode')result={node:{nodeType:1,backendNodeId:42,...(['closed-shadow','ua-shadow'].includes(mode)?{shadowRoots:[{shadowRootType:mode==='closed-shadow'?'closed':'user-agent'}]}:{})}};
       else if(q.method==='Runtime.releaseObjectGroup')result={};
@@ -183,9 +183,9 @@ async function offline(){
     const ownedDirs=[],make=fs.mkdtemp;fs.mkdtemp=async(...args)=>{const dir=await make(...args);ownedDirs.push(dir);return dir;};
     try{
       const owned={cli:delayed,worker:'/unused',target:'target',endpoint:'ws://127.0.0.1:9222/devtools/page/target',root:42};
-      await rejects(()=>helper.example(owned,{binding:{surface:{id:'frame',generation:'loader'},document:1},remaining:()=>20,revalidate:()=>{throw new Error('must not publish');}}),'bootstrap_deadline');
+      await rejects(()=>helper.example(owned,{binding:{surface:{id:'frame',generation:'loader'},document:1},shape:{elements:1,visits:1,maxDepth:0},remaining:()=>20,revalidate:()=>{throw new Error('must not publish');}}),'bootstrap_deadline');
       await fs.writeFile(delayed,'#!/usr/bin/env node\nprocess.stderr.write('+JSON.stringify(JSON.stringify(diagnostic())+'\n')+');\nprocess.exit(0);\n');
-      await assert.rejects(()=>helper.example(owned,{binding:{surface:{id:'frame',generation:'loader'},document:1},remaining:()=>1000}),e=>e.code==='observe_refused_exit_0'&&e.exit===1);
+      await assert.rejects(()=>helper.example(owned,{binding:{surface:{id:'frame',generation:'loader'},document:1},shape:{elements:1,visits:1,maxDepth:0},remaining:()=>1000}),e=>e.code==='observe_refused_exit_0'&&e.exit===1);
     }finally{fs.mkdtemp=make;}
     assert.equal(ownedDirs.length,2);for(const dir of ownedDirs)await assert.rejects(fs.stat(dir),e=>e.code==='ENOENT');
   }finally{await fs.unlink(delayed);await fs.unlink(guard);await fs.rmdir(temp);}
@@ -200,7 +200,7 @@ async function machineOffline(){
   const output=[],diagnostics=[];let revalidated=false,remoteClosed=false;
   const bytes=Buffer.from('{ "artifact": {"kind":"channel_response","data":{"result":{"status":"observed","data":{"nodes":[{"key":{"namespace":"web.dom","key":"42"}}]}}}}}\n');
   const owned={cli,worker:'/unused',target:'target',endpoint:'ws://127.0.0.1:9222/devtools/page/target',root:42,json:true};
-  const bootstrap=()=>({binding:{surface:{id:'frame',generation:'loader'},document:1},remaining:()=>1000,
+  const bootstrap=()=>({binding:{surface:{id:'frame',generation:'loader'},document:1},shape:{elements:1,visits:1,maxDepth:0},remaining:()=>1000,
     revalidate:async()=>{revalidated=true;},close:async()=>{remoteClosed=true;}});
   async function child(data,code=0,d=diagnostic({exit_code:code,incomplete_channels:code===4?1:0})){
     await fs.writeFile(cli,'#!/usr/bin/env node\nif(process.argv[2]!=="observe")process.exit(99);\nprocess.stdout.write(Buffer.from('+JSON.stringify(data.toString('base64'))+',"base64"));\nprocess.stderr.write('+JSON.stringify(JSON.stringify(d)+'\n')+');process.exitCode='+code+';\n',{mode:0o700});
@@ -260,19 +260,22 @@ async function scopeOffline(){
     crypto.randomUUID=()=> '11111111-1111-4111-8111-111111111111';console.error=()=>{};
     assert.equal(JSON.stringify(helper.inputs(owned,binding)),JSON.stringify(old.inputs(owned,binding)),'legacy exact-ID fixed input bytes');
     await fs.writeFile(cli,'#!'+process.execPath+'\nconst fs=require("node:fs"),a=process.argv.slice(2);if(a[0]!=="observe")process.exit(99);fs.writeFileSync('+JSON.stringify(capture)+',JSON.stringify([JSON.parse(fs.readFileSync(a[a.indexOf("--connection")+1])),JSON.parse(fs.readFileSync(a[a.indexOf("--request")+1]))]),{mode:384});process.stdout.write('+JSON.stringify(raw)+');process.stderr.write('+JSON.stringify(JSON.stringify(diagnostic({exit_code:4,incomplete_channels:1}))+'\n')+');process.exitCode=4;\n',{mode:0o700});
-    const b=()=>({binding,remaining:()=>1000,revalidate:async()=>{},close:async()=>{}});
+    const b=()=>({binding,shape:{elements:50,visits:75,maxDepth:11},remaining:()=>1000,revalidate:async()=>{},close:async()=>{}});
     const before=await old.example(owned,b());const original=JSON.parse(await fs.readFile(capture,'utf8'));
     const after=await helper.example(owned,b());const updated=JSON.parse(await fs.readFile(capture,'utf8'));
-    assert.equal(original[0].provider.setup.collector.max_nodes,16);assert.equal(updated[0].provider.setup.collector.max_nodes,32);
-    assert.equal(original[0].provider.setup.collector.max_methods,100);assert.equal(updated[0].provider.setup.collector.max_methods,109);
-    updated[0].provider.setup.collector.max_nodes=16;updated[0].provider.setup.collector.max_methods=100;assert.deepEqual(updated,original,'only URL nodes/methods differ');
+    assert.equal(original[0].provider.setup.collector.max_nodes,16);
+    assert.equal(updated[0].provider.setup.collector.max_nodes,50);
+    assert.equal(updated[0].provider.setup.collector.max_methods,164);
+    assert.equal(updated[0].provider.selection.max_visited_nodes,75);
+    assert.equal(updated[1].artifact.data.limits.max_depth,11);
+    assert.deepEqual(updated[1].artifact.data.context,original[1].artifact.data.context);
     assert.equal(before.code,4);assert.equal(after.code,4);assert(before.bytes.equals(after.bytes));assert(after.bytes.equals(Buffer.from(raw)));
   }finally{
     crypto.randomUUID=uuid;console.error=report;
     for(const f of [cli,capture]){try{await fs.unlink(f);}catch(e){if(e.code!=='ENOENT')throw e;}}
     await fs.rmdir(temp);await assert.rejects(fs.stat(temp),e=>e.code==='ENOENT');
   }
-  console.log('PASS scope profile: only URL nodes16→32/methods100→109; exact legacy inputs and fixed16-node response bytes preserved');
+  console.log('PASS scope profile: source-sized URL nodes/depth/visits/methods; exact legacy inputs and fixed response bytes preserved');
 }
 
 async function live(){
@@ -298,7 +301,7 @@ async function live(){
   async function invoke(ws,pageUrl,component,expected,extra=[]){
     child=spawn(process.execPath,[executable,'--connection',ws,'--url',pageUrl,'--component',component,...extra],{cwd:'/',stdio:['ignore','pipe','pipe']});
     const out=[],err=[];let bytes=0;
-    for(const [stream,dest] of [[child.stdout,out],[child.stderr,err]])stream.on('data',chunk=>{bytes+=chunk.length;if(bytes>262144)child.kill('SIGKILL');else dest.push(chunk);});
+    for(const [stream,dest] of [[child.stdout,out],[child.stderr,err]])stream.on('data',chunk=>{bytes+=chunk.length;if(bytes>2*1024*1024+4096)child.kill('SIGKILL');else dest.push(chunk);});
     const code=await wait(new Promise((resolve,reject)=>{child.once('error',reject);child.once('close',(code,signal)=>signal?reject(new Error('child_signal')):resolve(code));}),15000);
     const stdout=Buffer.concat(out).toString(),stderr=Buffer.concat(err).toString();assert.equal(code,expected,stderr);assert(!stdout.includes('PRIVATE_BOOTSTRAP_CANARY')&&!stderr.includes('PRIVATE_BOOTSTRAP_CANARY'));
     noWorkers();
@@ -386,8 +389,21 @@ async function live(){
           await page.evaluate(()=>{const root=document.createElement('div');root.id='scope-boundary';root.style.display='none';for(let i=0;i<31;i++)root.append(document.createElement('span'));document.body.append(root);});
           const edge=await invoke(ws,page.url(),'#scope-boundary',4,['--json']);const edgeSnapshot=JSON.parse(edge.stdout).artifact.data.result.data;assert.equal(edgeSnapshot.nodes.length,32);
           await page.evaluate(()=>document.getElementById('scope-boundary').append(document.createElement('span')));
-          const beyond=await invoke(ws,page.url(),'#scope-boundary',2,['--json']);assert(!beyond.stdout);assert(beyond.stderr.includes('cause=selection_incomplete'));assert(beyond.stderr.includes('committed=0'));assert(beyond.stderr.includes('worker_cleanup=confirmed'));
-          console.log('PASS scope:24 nodes including STYLE, same-snapshot gaps16/24 CSSpx;32 admitted,33 selection refusal with no publication');
+          const beyond=await invoke(ws,page.url(),'#scope-boundary',4,['--json']);
+          assert.equal(JSON.parse(beyond.stdout).artifact.data.result.data.nodes.length,33);
+          await page.evaluate(()=>{
+            const root=document.createElement('section');root.id='deep-panel';
+            let parent=root;
+            for(let i=0;i<12;i++)parent=parent.appendChild(document.createElement('div'));
+            for(let i=0;i<47;i++)root.append(document.createElement('button'));
+            for(let i=0;i<260;i++)root.append(document.createComment('fixture'));
+            document.body.append(root);
+          });
+          const panel=await invoke(ws,page.url(),'#deep-panel',4,['--json']);
+          assert(panel.bytes.length>131072);
+          assert.equal(JSON.parse(panel.stdout).artifact.data.result.data.nodes.length,60);
+          console.log('PASS scope: 24-element chooser, 32/33 elements and deep 60-element panel with over 256 visits');
+
         }
         if(addressing){
           assert.equal(snapshot.nodes.length,9);assert.equal(scene.views[0].components.length,9);

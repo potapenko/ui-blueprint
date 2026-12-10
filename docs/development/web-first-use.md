@@ -178,18 +178,12 @@ including worker attach up to60s. Allow at least180s for the full caller command
 Per CDP call:2s,32 calls,128 targets,64KiB per text reply,
 256KiB total per connection and16 events. Both global selection walks have a 1s deadline. They have no implicit visit or depth ceiling.
 An explicit --max-visited-nodes sets the caller’s visit budget for each pass. Browser/WebSocket internals are opaque tooling costs, not an RSS guarantee.
-URL-mode collection uses32 output nodes/depth8/128KiB/1000ms, collector32 nodes/109
-methods/256 visits and unchanged host/transport bounds. Layout, hit and visible fields are all
-retained. The component budget follows measured full replies above64KiB and serial
-per-node IntersectionObserver waits, not a retry or a relaxed D06 threshold. Legacy
-exact-ID mode keeps collector16/methods100/64KiB/250ms. These limits do not promise whole-form
-completeness; a large selected subtree can still return a truthful partial/refusal.
-The URL collector now admits up to32 Elements within the existing request32; this
-allows a24-element whole component including non-layout elements such as STYLE.
-The explicit109-method allowance matches the existing rooted preflight3×32+13;
-method counters and guards remain. All other byte/work/deadline limits are unchanged
-and can still refuse. No field/node is
-removed to fit, and separately observed subcomponents are not merged.
+URL mode counts Elements, all DOM nodes and relative depth under the held component
+before Observe. The Rust request uses these counts, reserves the geometry method
+calls including final viewport verification and cleanup, and uses the remaining
+operation time. Its current host profile permits 512 KiB per canonical channel
+and 2 MiB per request. A resource or identity refusal produces no synthetic
+replacement. Legacy exact-ID mode retains its original profile.
 
 - 0: complete result within requested scope.
 - 4: partial, unresolved/ambiguous/stale, unsupported source scope or deadline.

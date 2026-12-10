@@ -8,7 +8,7 @@
   diagnostic chat. The accepted scope is browser-CDP compatibility, connection
   permission handling, skill/bundle update and real component measurements.
 - Read when: URL/component first use through a browser DevTools connection.
-- Requires: [WEB-FIRST-USE@8](web-first-use.md), [CLI@21](cli.md).
+- Requires: [WEB-FIRST-USE@9](web-first-use.md), [CLI@21](cli.md).
 - Precedence: replaces only WEB-FIRST-USE.BINDING's direct page socket and its
   connection-wait bounds; all collection, identity, privacy and output rules remain.
 
@@ -42,8 +42,7 @@ After handshake, URL preparation/revalidation has a75s overall bracket including
 the worker's at-most60s attach. Per-CDP call2s,32 bootstrap calls,128 targets,
 64KiB message/256KiB total and16 events remain. Worker attachment allows the existing
 second Chrome permission prompt; the helper names this phase before spawning.
-Collection remains32 nodes/depth8/128KiB/1000ms and109 methods; waiting for permission
-does not increase measurement, traversal, memory or output limits. CLI child wait
+URL collection uses the held subtree and the current host allowances per WEB-FIRST-USE@9. Permission waits occur before data collection. CLI child wait
 is capped at65s and the remaining bracket. Legacy exact-ID timing stays unchanged.
 
 ## Cleanup and proof
