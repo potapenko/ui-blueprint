@@ -3,6 +3,33 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.20.0
+
+- Remove fixed source/native node-count, depth and produced-artifact ceilings
+  from the opted-in SwiftUI/UIKit runtime collector. Traverse source-order trees
+  iteratively, check cancellation during traversal and before publication, and
+  preserve original geometry, type sanitization and window/session identity.
+- Service valid runtime requests in batches without rejecting them solely because
+  more than 32 requests or 256 files exist. Keep control-input validation, private
+  endpoint authentication, atomic publication and per-request ownership.
+- Admit runtime artifacts using the exact size of an owned regular file opened
+  without following symlinks; verify its full length and hash. Derive Rust input
+  budgets from those actual bytes. Accept positive finite caller timeouts beyond
+  the former 120-second validation maximum; default timeout remains 30 seconds.
+  Historical endpoint refusal diagnostics keep their original meaning.
+- Remove independent 160-node/9-level native AX request admission ceilings and
+  fixed window-count/child-entry maxima. The native preparer derives count bounds
+  from its existing output allowance; smaller explicit budgets, page sizes,
+  deadlines, copied-text/redaction and host transport limits remain binding.
+- Owned Mac fixture evidence covers 36 concurrent window requests with 260 extra
+  files and compatible old/new caller captures. Runtime source regressions and
+  a 171-node/deep AX synthetic chain pass. iOS/tvOS Simulator compilation does not
+  claim new device geometry acceptance; no artifact above 1 GiB was stress-tested.
+  These changes do not remove remaining control-frame, host-memory or SDK limits.
+- Update the matching SDK source and rebuild the consuming diagnostic app once
+  for runtime changes. CLI/helper/skill updates alone cannot replace an embedded
+  runtime. Existing application ownership and experimental profile boundaries remain.
+
 ## 0.19.0
 
 - Fix rooted Web CDP command growth by referencing the existing held selection
