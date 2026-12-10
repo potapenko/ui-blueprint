@@ -27,10 +27,9 @@ private func markers(gap: Double = 8, textMount: String = "text-mount") -> [Prob
         try ProbeConfiguration(targetID: "private/value", targetGeneration: "run", surfaceID: "main",
             scopeID: "scope", rootMarkerID: "root", requiredMarkerIDs: [])
     }
-    #expect(throws: BlueprintProbeError.invalidConfiguration) {
-        try ProbeConfiguration(targetID: "app", targetGeneration: "run", surfaceID: "main",
-            scopeID: "scope", rootMarkerID: "root", requiredMarkerIDs: (0..<256).map { "node-\($0)" })
-    }
+    let large = try ProbeConfiguration(targetID: "app", targetGeneration: "run", surfaceID: "main",
+        scopeID: "scope", rootMarkerID: "root", requiredMarkerIDs: (0..<256).map { "node-\($0)" })
+    #expect(large.requiredMarkerIDs.count == 257)
 }
 
 @Test func markerValidationRejectsMissingDuplicateStaleAndInvalidGeometry() throws {
@@ -207,7 +206,7 @@ private func optionalBranch(mountID: String = "panel-mount") -> [ProbeMarker] {
         bounds: CGRect(x: 16, y: 46, width: 208, height: 24))]
 }
 
-@Test func nestedRootPreferenceBucketsAreIndependentAndBounded() throws {
+@Test func nestedRootPreferenceBucketsKeepAllMarkersSeparately() throws {
     let c = try configuration(selection: .mountedSubtree)
     let foreign = (0..<300).map {
         ProbeMarker(id: "foreign-\($0)", mountID: "foreign-mount-\($0)", parent: "foreign-root", bounds: .zero)
@@ -216,11 +215,11 @@ private func optionalBranch(mountID: String = "panel-mount") -> [ProbeMarker] {
     mergeProbeMarkerGroups(&groups, next: ["nested-session": foreign, "selected-session": markers()])
     mergeProbeMarkerGroups(&groups, next: ["selected-session": optionalBranch(), "nested-session": foreign])
     let selected = try #require(groups["selected-session"])
-    #expect(groups["nested-session"]?.count == 257)
+    #expect(groups["nested-session"]?.count == 600)
     #expect(try validateProbeMarkers(selected, configuration: c, expectedMounts: [:]).count == 5)
     mergeProbeMarkerGroups(&groups, next: ["selected-session": foreign])
-    #expect(groups["selected-session"]?.count == 257)
-    #expect(throws: BlueprintProbeError.resourceLimit) {
+    #expect(groups["selected-session"]?.count == 305)
+    #expect(throws: BlueprintProbeError.invalidParent) {
         try validateProbeMarkers(groups["selected-session"]!, configuration: c, expectedMounts: [:])
     }
 }
@@ -257,9 +256,7 @@ private func optionalBranch(mountID: String = "panel-mount") -> [ProbeMarker] {
     let overflow = markers() + (0..<254).map {
         ProbeMarker(id: "optional-\($0)", mountID: "optional-mount-\($0)", parent: "root", bounds: .zero)
     }
-    #expect(throws: BlueprintProbeError.resourceLimit) {
-        try validateProbeMarkers(overflow, configuration: c, expectedMounts: [:])
-    }
+    #expect(try validateProbeMarkers(overflow, configuration: c, expectedMounts: [:]).count == overflow.count)
 }
 
 @Test @MainActor func optionalOccurrencesAreEncodedAndMountFenced() async throws {

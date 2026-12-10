@@ -79,10 +79,6 @@ private struct ProbeRootModifier: ViewModifier {
                         .onReceive(session.captureRequests) { value in
                             guard session.wantsCapture(token: value) else { return }
                             let anchors = groups[session.sessionID, default: []]
-                            guard anchors.count <= 256 else {
-                                session.fail(.resourceLimit, token: value)
-                                return
-                            }
                             let selected = anchors.filter {
                                 session.configuration.selects($0.id)
                             }

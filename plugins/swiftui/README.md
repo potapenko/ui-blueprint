@@ -26,7 +26,7 @@ let session = try BlueprintProbeSession(
 `runGeneration` is a separate UUID bound by the app to its current run. Never
 export an ingress credential/launch token as an identity. All supplied IDs are
 public ASCII `A-Z a-z 0-9 . _ -`, 1–96 bytes. The root ID is automatic; exclude it
-from `requiredMarkerIDs`. The root plus collected children cannot exceed256 markers.
+from `requiredMarkerIDs`. The session collects every admitted marker in the selected scope.
 With `.mountedSubtree`, required IDs are a minimum: every current marker in this
 session is collected, including conditional controls and materialized rows.
 Missing optional branches are normal; missing required IDs refuse the capture.
@@ -98,13 +98,12 @@ paths from untrusted URLs. Use `expectedMounts` to refuse a remounted target.
 - Any selected optional marker's appearance, disappearance or changed identity
   invalidates publication across that lifecycle change. `expectedMounts` can bind
   optional occurrences too; a missing or remounted expected occurrence refuses.
-- A session exceeding256 collected anchors refuses before selection. Overflow is
-  never reported as a successful complete subset. Unmarked descendants are unknown.
+- Marker selection preserves every matching anchor. Unmarked descendants are unknown.
 - Real-app geometry, lifecycle and no-app-state-mutation require their own proof.
   Synthetic SDK tests alone do not accept an application integration. Pixel capture
   and screenshot association are separate capabilities, not this SDK's data source.
 
-The governing contract is [SWIFTUI-PROBE@3](../../docs/specs/product/swiftui-probe.md).
+The governing contract is [SWIFTUI-PROBE@4](../../docs/specs/product/swiftui-probe.md).
 Root collection follows [WINDOW-PROBE@1](../../docs/specs/product/window-probe.md);
 its real runtime qualification is separate from SDK tests. On macOS27.0.1, the
 real PlayPhrase.me learner window returns135 content nodes and12 named toolbar

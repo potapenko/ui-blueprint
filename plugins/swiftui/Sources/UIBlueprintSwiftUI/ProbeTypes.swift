@@ -33,15 +33,11 @@ struct ProbeMarker: Equatable, Sendable {
     let bounds: CGRect
 }
 
-/// Bound each root's preference bucket independently. The extra occurrence is an
-/// overflow sentinel, not a successful truncated observation.
+/// A nested root can contribute markers from a different session.
 func mergeProbeMarkerGroups<Marker>(_ value: inout [String: [Marker]],
                                     next: [String: [Marker]]) {
     for (sessionID, markers) in next {
-        let remaining = max(0, 257 - (value[sessionID]?.count ?? 0))
-        if remaining > 0 {
-            value[sessionID, default: []].append(contentsOf: markers.prefix(remaining))
-        }
+        value[sessionID, default: []].append(contentsOf: markers)
     }
 }
 
@@ -63,11 +59,10 @@ struct ProbeConfiguration: Sendable {
     init(targetID: String, targetGeneration: String, surfaceID: String,
          scopeID: String, rootMarkerID: String, requiredMarkerIDs: [String],
          selection: BlueprintProbeSelection = .requiredMarkers) throws {
-        guard requiredMarkerIDs.count < 256 else { throw BlueprintProbeError.invalidConfiguration }
         let ids = requiredMarkerIDs + [rootMarkerID]
         let selected = Set(ids)
         guard !requiredMarkerIDs.contains(rootMarkerID),
-              selected.count == ids.count, selected.count <= 256,
+              selected.count == ids.count,
               ([targetID, targetGeneration, surfaceID, scopeID] + ids).allSatisfy(publicProbeID)
         else { throw BlueprintProbeError.invalidConfiguration }
         self.targetID = targetID
@@ -98,7 +93,6 @@ func finiteProbeRect(_ rect: CGRect) -> Bool {
 
 func validateProbeMarkers(_ markers: [ProbeMarker], configuration: ProbeConfiguration,
                           expectedMounts: [String: String]) throws -> [ProbeMarker] {
-    guard markers.count <= 256 else { throw BlueprintProbeError.resourceLimit }
     var byID: [String: ProbeMarker] = [:]
     var mounts = Set<String>()
     for marker in markers {
@@ -115,15 +109,17 @@ func validateProbeMarkers(_ markers: [ProbeMarker], configuration: ProbeConfigur
           let root = byID[configuration.rootMarkerID] else { throw BlueprintProbeError.incompleteScope }
     guard Set(expectedMounts.keys).isSubset(of: Set(byID.keys)) else { throw BlueprintProbeError.staleMount }
     guard root.parent == nil, root.bounds.origin == .zero else { throw BlueprintProbeError.invalidParent }
-    for marker in markers where marker.id != root.id {
+    var rooted: Set<String> = [root.id]
+    for marker in markers where !rooted.contains(marker.id) {
         var visited = Set<String>()
         var current = marker
-        while current.id != root.id {
+        while !rooted.contains(current.id) {
             guard visited.insert(current.id).inserted,
                   let parentID = current.parent, let parent = byID[parentID]
             else { throw BlueprintProbeError.invalidParent }
             current = parent
         }
+        rooted.formUnion(visited)
     }
     return markers.sorted { $0.id < $1.id }
 }

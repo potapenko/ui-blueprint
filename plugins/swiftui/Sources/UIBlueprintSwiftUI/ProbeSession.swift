@@ -54,11 +54,10 @@ public final class BlueprintProbeSession {
     }
 
     public func capture(requestID: String, stateID: String, expectedMounts: [String: String] = [:],
-                        timeoutMilliseconds: Int = 1000,
-                        maxOutputBytes: Int = 1_048_576) async throws -> BlueprintProbeSnapshot {
+                        timeoutMilliseconds: Int = .max,
+                        maxOutputBytes: Int = .max) async throws -> BlueprintProbeSnapshot {
         guard publicProbeID(requestID), publicProbeID(stateID),
-              (1...10_000).contains(timeoutMilliseconds), (1...1_048_576).contains(maxOutputBytes),
-              expectedMounts.count <= 256,
+              timeoutMilliseconds > 0, maxOutputBytes > 0,
               expectedMounts.allSatisfy({ publicProbeID($0.key) && publicProbeID($0.value)
                   && configuration.selects($0.key) })
         else { throw BlueprintProbeError.invalidRequest }
@@ -78,10 +77,12 @@ public final class BlueprintProbeSession {
                     outputCap: maxOutputBytes, continuation: continuation)
                 requestRevision += 1
                 let token = requestRevision
-                timer = Task { @MainActor [weak self] in
-                    do { try await Task.sleep(for: .milliseconds(timeoutMilliseconds)) }
-                    catch { return }
-                    self?.fail(.timeout, token: token)
+                if timeoutMilliseconds != .max {
+                    timer = Task { @MainActor [weak self] in
+                        do { try await Task.sleep(for: .milliseconds(timeoutMilliseconds)) }
+                        catch { return }
+                        self?.fail(.timeout, token: token)
+                    }
                 }
                 // Deliver into the existing view callback without changing any
                 // Observable/SwiftUI state or asking the view to redraw.

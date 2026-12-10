@@ -1,6 +1,6 @@
 # Explicit SwiftUI layout probe
 
-- Node type: leaf; domain: `uib.swiftui-probe`; contract: `UIB.SWIFTUI-PROBE@3`.
+- Node type: leaf; domain: `uib.swiftui-probe`; contract: `UIB.SWIFTUI-PROBE@4`.
 - Authority: Active; stability: Accepted for the bounded macOS window profile below;
   public release, installed-skill delivery and whole-application visuals are separate.
 - Authority source: direct 2026-11-14 user approval in chat
@@ -35,16 +35,16 @@ capture transform. Missing mapping remains unknown.
 
 ## SWIFTUI.SNAPSHOT — Bounded and attributable
 
-Configuration selects root plus required markers, at most256 total, with public
+Configuration selects root plus required markers with public
 ASCII IDs of1–96 bytes. Default `requiredMarkers` preserves exact-subset callers;
 `mountedSubtree` emits all mounted markers for that session, with required IDs as
 a minimum. Optional nodes obey the same parent/identity/lifecycle validation;
 appear, disappear and identity change invalidate publication across that change.
 Missing expected optional mounts refuse as stale. Preferences are session-scoped;
-each session's overflow refuses before selection, never silently truncates.
+each session preserves its own full marker list.
 Capture has a unique request ID, public application state
-ID, optional expected mount IDs, deadline1–10000ms and output cap1–1048576 bytes.
-The ordinary default deadline is1000ms; caps are SDK limits, not enlarged host quotas.
+ID, optional expected mount IDs, and optional caller budgets for time and output. Positive explicit budgets remain binding.
+@4 follows the 2026-12-10 user direction to remove built-in ceilings. A request with omitted budgets completes on a new source observation, cancellation, detach or failure. Keep source compatibility for existing Int arguments and exact canonical output.
 One request per session is active. Duplicate/missing markers, invalid parents or
 cycles, nonfinite/negative geometry, stale mount/root, cancellation, timeout and
 overflow fail without a partial successful document or reuse of old geometry.

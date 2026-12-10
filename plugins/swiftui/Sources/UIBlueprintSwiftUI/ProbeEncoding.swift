@@ -18,6 +18,7 @@ enum ProbeEncoding {
         let evidence: [String: Any] = ["observation_id": observationID, "source_namespace": namespace,
             "provenance": "reported", "method": "SwiftUI.bounds-anchor.explicit-capture", "uncertainty": NSNull()]
         let byID = Dictionary(uniqueKeysWithValues: markers.map { ($0.id, $0) })
+        let children = Dictionary(grouping: markers, by: \.parent)
         let nodes = markers.map { marker -> [String: Any] in
             var declarations = [
                 declaration("marker_id", text(marker.id)), declaration("mount_id", text(marker.mountID)),
@@ -52,7 +53,7 @@ enum ProbeEncoding {
             return ["key": key(marker), "surface": surface,
                 "native_role": ["availability": "unsupported", "reason": "layout-marker-not-accessibility"],
                 "properties": [layout] + unknowns,
-                "children": markers.filter { $0.parent == marker.id }.map(key),
+                "children": children[marker.id, default: []].map(key),
                 "extensions": [], "source_declarations": declarations]
         }
         guard let root = byID[c.rootMarkerID] else { throw BlueprintProbeError.incompleteScope }
