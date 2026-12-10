@@ -3,6 +3,23 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.17.0
+
+- Remove the implicit 2,048-node visit ceiling and depth-64 ceiling from both
+  Web URL/component global uniqueness walks, including post-Observe revalidation.
+  Iterative traversal still proves global uniqueness before accepting a match;
+  late duplicate IDs/classes remain ambiguous, and remounted roots remain stale.
+- Accept positive decimal safe-integer `:nth-of-type(N)` ordinals above 2,048.
+  Explicit `--max-visited-nodes` remains available as a caller-selected budget;
+  invalid, zero, negative and non-safe-integer values still refuse.
+- Preserve selector syntax/source boundaries, privacy, original canonical Rust
+  output and cleanup. This revision does not remove selection deadlines, overall
+  deadlines, Rust collector limits, transport quotas or other resource guards.
+- Large/deep Web fixture measurements, late-ambiguity refusals and post-Observe
+  remount refusal were verified by the Web owner. Separate GPUI diagnostic
+  fixtures in the source tree are not a Web qualification or a claimed fix for
+  the unresolved iPhone black-screen report.
+
 ## 0.16.1
 
 - Fix GPUI SDK requests admitted after paint but before the preceding frame's
