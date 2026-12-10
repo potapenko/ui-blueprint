@@ -3,6 +3,33 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.19.0
+
+- Fix rooted Web CDP command growth by referencing the existing held selection
+  container once per read. Preserve original object identity, index/relationship
+  semantics and final continuity checks without increasing the outbound limit.
+- Let the Web URL observation channel use its existing 2-MiB request grant.
+  Host output budgets now follow declared parent/worker allocations and existing
+  u32 wire representation instead of separate 512-KiB/channel and 2-MiB/request
+  validation ceilings. Full slot preallocation, smaller explicit limits, allocator
+  guards, ACK and cleanup still apply; CDP messages retain their separate budget.
+- Verify source-equivalent Web results on 230/512-element owned fixtures and the
+  consumer's complete EN guest panel: 111 nodes, 525,526 bytes, observed with
+  partial source coverage. Remaining memory, transport and deadline limits are
+  not removed, and unobserved UI properties remain unknown.
+- Capture standalone native PNGs at the selected window's actual natural pixel
+  dimensions. Replace fixed image ceilings with checked dimensions/stride/area
+  and physical-memory admission; stream PNG and hash, retain exact process/window
+  binding and exclusive destination writes. Default watchdog remains 5 seconds;
+  positive explicit deadlines must fit the monotonic clock representation.
+- Enumerate matching process window records without the former 32-record output
+  ceiling. Preserve legacy AX budgets. Qualify a synthetic 5120x3456 ImageIO PNG
+  round trip and command/binding checks; real WindowServer capture at these larger
+  dimensions remains unqualified.
+- Fix a timer-handler actor-isolation crash found during release review before
+  publication. Immediate/duplicate reply, timeout and cancellation regressions pass.
+  CLI, worker, helper and matching skill must be updated together.
+
 ## 0.18.0
 
 - Size Web URL/component Rust Observe limits from the held light-DOM subtree:
