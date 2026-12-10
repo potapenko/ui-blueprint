@@ -1,5 +1,5 @@
 # Explicit Compose layout probe
-- Node type: leaf; domain: `uib.compose`; contract: `UIB.COMPOSE@1`.
+- Node type: leaf; domain: `uib.compose`; contract: `UIB.COMPOSE@2`.
 - Authority: Active; stability: Evolving; accepted/released baseline: none.
 - Authority source: human-approved Kotlin Compose plan2026-10-23, preserved in
   [task registry](../../plans/ui-blueprint/task-registry.md#kotlin-compose--active-goal-2026-10-23).
@@ -26,7 +26,9 @@ generations. Marker mount UUIDs change on detach/remount/reassignment. Duplicate
 mounted IDs refuse ambiguity rather than overwrite. Missing/detached markers refuse;
 expected mount mismatch refuses stale_target. Root remount invalidates the session.
 Close clears handles; no target shutdown. Session/request limits bound registrations,
-selected markers, bytes and elapsed monotonic time; no retries or old-data fallback.
+selected markers, bytes and elapsed monotonic time as supplied by the app. Omitted registration budget admits the session’s registered markers. Root ancestry follows parent identity until root, end or cycle. Import admits a valid probe within the caller’s byte budgets regardless of duration or marker count.
+
+@2 implements the 2026-12-10 user instruction to remove built-in collection ceilings. It supersedes the 256-marker, 128-hop, 1MiB and 10s maxima. Old explicit smaller budgets remain binding, with the same ID grammar, geometry, ancestry proof, ambiguity, mount validation and wire version.
 
 ## UIB.COMPOSE.GEOMETRY — attributed source rectangles
 Public `root.localBoundingBoxOf(coordinates, clipBounds=false)` supplies unclipped

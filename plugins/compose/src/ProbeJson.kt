@@ -5,7 +5,7 @@ internal fun encodeProbe(session: ProbeSession, request: ProbeRequest, samples: 
     density: Pair<Float, Float>, sequence: Long, start: Double, end: Double): ByteArray {
     val out = StringBuilder()
     fun append(value: String) {
-        check(out.length + value.length <= request.maxOutputBytes) { "output_limit" }
+        check(value.length <= request.maxOutputBytes - out.length) { "output_limit" }
         out.append(value)
     }
     append("{\"probe_version\":\"1.0.0\",\"session_id\":\"${session.sessionId}\",\"target\":{\"id\":\"${session.targetId}\",\"generation\":\"${session.targetGeneration}\"},")

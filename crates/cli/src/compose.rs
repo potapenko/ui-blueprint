@@ -57,8 +57,6 @@ pub(crate) fn execute(mut args: impl Iterator<Item = OsString>) -> Result<(Vec<u
         }
     }
     let mut remaining = max_input.ok_or(invalid)?;
-    // Producer ceiling also bounds malformed/adversarial DTO allocation.
-    remaining = remaining.min(1_048_576);
     let bytes = input::read(&path.ok_or(invalid)?, &mut remaining)?;
     let probe: Probe =
         serde_json::from_slice(&bytes).map_err(|_| Failure::invalid("invalid_compose"))?;
@@ -89,12 +87,10 @@ fn normalize(p: Probe) -> Result<Snapshot, Failure> {
         || p.start_ms < 0.0
         || !p.end_ms.is_finite()
         || p.end_ms < p.start_ms
-        || p.end_ms - p.start_ms > 10_000.0
         || !positive(p.density)
         || !positive(p.font_scale)
         || !positive(1.0 / p.density)
         || p.nodes.is_empty()
-        || p.nodes.len() > 256
         || [
             &p.session_id,
             &p.target.id,

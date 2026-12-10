@@ -6,6 +6,8 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireDensity
 import androidx.compose.ui.platform.InspectorInfo
+import java.util.Collections
+import java.util.IdentityHashMap
 import java.util.UUID
 
 /** Registers only this existing layout; adds no layout/draw/semantics/input modifier. */
@@ -67,8 +69,9 @@ private class MarkerNode(var session: ProbeSession, override var id: String) :
 /** Includes modifier coordinators; parentLayoutCoordinates would skip marked root modifiers. */
 internal fun withinRoot(current: LayoutCoordinates, root: LayoutCoordinates): Boolean {
     var ancestor: LayoutCoordinates? = current
-    var depth = 0
-    while (ancestor !== root && ancestor != null && depth++ < 128) {
+    val visited = Collections.newSetFromMap(IdentityHashMap<LayoutCoordinates, Boolean>())
+    while (ancestor !== root && ancestor != null) {
+        if (!visited.add(ancestor)) return false
         ancestor = ancestor.parentCoordinates
     }
     return ancestor === root

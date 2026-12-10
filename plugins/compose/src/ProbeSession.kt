@@ -1,6 +1,7 @@
 package dev.uiblueprint.compose
 
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /** Explicit, UI-thread-owned session. IDs must be static public developer identifiers. */
 class ProbeSession(
@@ -8,7 +9,7 @@ class ProbeSession(
     val surfaceId: String,
     val rootMarkerId: String,
     val platform: String,
-    private val maxMarkers: Int = 256,
+    private val maxMarkers: Int = Int.MAX_VALUE,
 ) : AutoCloseable {
     val sessionId: String = UUID.randomUUID().toString()
     val targetGeneration: String = UUID.randomUUID().toString()
@@ -24,7 +25,7 @@ class ProbeSession(
     init {
         require(listOf(targetId, surfaceId, rootMarkerId).all(::publicId)) { "invalid_id" }
         require(platform == "desktop_macos" || platform == "android") { "unsupported_platform" }
-        require(maxMarkers in 1..256) { "invalid_limit" }
+        require(maxMarkers > 0) { "invalid_limit" }
     }
 
     internal fun checkThread() {
@@ -54,18 +55,22 @@ class ProbeSession(
         checkThread()
         check(overflowMarkers == 0) { "marker_limit" }
         require(publicId(request.requestId) && publicId(request.scopeId)) { "invalid_id" }
-        require(request.maxNodes in 1..256 && request.maxOutputBytes in 1..1_048_576) { "invalid_limit" }
-        require(request.deadlineMillis in 1..10_000) { "invalid_limit" }
+        require(request.maxNodes > 0 && request.maxOutputBytes > 0) { "invalid_limit" }
+        require(request.deadlineMillis > 0) { "invalid_limit" }
         require(request.markerIds.isNotEmpty() && request.markerIds.size <= request.maxNodes) { "node_limit" }
-        require(request.markerIds.all(::publicId) && request.markerIds.distinct().size == request.markerIds.size) { "invalid_selection" }
+        val requested = request.markerIds.toSet()
+        require(request.markerIds.all(::publicId) && requested.size == request.markerIds.size) { "invalid_selection" }
         require(rootMarkerId in request.markerIds) { "root_not_selected" }
-        require(request.expectedMounts.keys.all { it in request.markerIds }) { "invalid_selection" }
+        require(request.expectedMounts.keys.all { it in requested }) { "invalid_selection" }
         val start = System.nanoTime()
-        fun deadline() { check(System.nanoTime() - start <= request.deadlineMillis * 1_000_000) { "deadline" } }
+        fun deadline() { check(System.nanoTime() - start <= TimeUnit.MILLISECONDS.toNanos(request.deadlineMillis)) { "deadline" } }
+        val byId = HashMap<String, ProbeMarker>()
+        for (marker in markers.values) {
+            deadline()
+            if (marker.id in requested) check(byId.put(marker.id, marker) == null) { "ambiguous_target" }
+        }
         fun selected(id: String): ProbeMarker {
-            val matches = markers.values.filter { it.id == id }
-            check(matches.size == 1) { if (matches.isEmpty()) "target_unresolved" else "ambiguous_target" }
-            return matches.single().also {
+            return checkNotNull(byId[id]) { "target_unresolved" }.also {
                 check(it.attached()) { "stale_target" }
                 check(request.expectedMounts[id]?.let { expected -> expected == it.mountId } != false) { "stale_target" }
             }

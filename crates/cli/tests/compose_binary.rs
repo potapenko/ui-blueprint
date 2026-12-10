@@ -80,6 +80,36 @@ fn query(s: &Snapshot) -> Value {
         "quantity_kind":"length","units":"dp","applies_when":{"platform":null,"text_scale":null,"input_mode":null}}}})
 }
 #[test]
+fn compose_import_uses_the_requested_budgets() {
+    let c = Case::new();
+    let mut raw = probe();
+    raw["end_ms"] = json!(12_000.0);
+    let nodes = raw["nodes"].as_array_mut().unwrap();
+    for i in 0..300 {
+        nodes.push(
+            json!({"marker_id":format!("item-{i}"),"mount_id":format!("mount-{i}"),"bounds":null}),
+        );
+    }
+    let mut bytes = serde_json::to_vec(&raw).unwrap();
+    bytes.resize(1_048_577, b' ');
+    fs::write(c.dir.join("raw"), bytes).unwrap();
+    let args = [
+        "import-compose",
+        "--input",
+        "raw",
+        "--max-input-bytes",
+        "1048577",
+        "--max-output-bytes",
+        "2000000",
+    ];
+    let admitted = c.run(&args);
+    assert_eq!(snapshot(&admitted).nodes.len(), 302);
+    let limited = c.import();
+    assert_eq!(limited.status.code(), Some(2));
+    assert!(limited.stdout.is_empty());
+}
+
+#[test]
 fn compose_import_to_canonical_measure_and_compatible_diff() {
     let c = Case::new();
     c.save("raw", &probe());

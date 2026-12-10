@@ -30,7 +30,16 @@ fun main() {
     check(!withinRoot(childCoordinates, coordinates(null, null)))
     var deep = childCoordinates
     repeat(129) { deep = coordinates(deep, outer) }
-    check(!withinRoot(deep, markedRoot))
+    check(withinRoot(deep, markedRoot))
+    val large = ProbeSession("test", "main", "item-0", "android")
+    val ids = (0..300).map { "item-$it" }
+    ids.forEachIndexed { i, id ->
+        val m = Marker(id, "mount-$i")
+        check(large.register(m, m))
+    }
+    val expanded = large.capture(ProbeRequest("large", "screen", ids, ids.size, 2_000_000, Long.MAX_VALUE))
+    check(String(expanded).contains("\"marker_id\":\"item-300\""))
+    large.close()
 
     val session = ProbeSession("playphraseme-test", "main", "root", "desktop_macos", 4)
     val root = Marker("root", "root-mount")
