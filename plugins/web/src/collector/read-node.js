@@ -25,24 +25,29 @@ function readNode(options, expectedDocument) {
   if (!sensitive) {
     // Resolve IDREFs only to the original, explicitly selected objects. Browser
     // ID lookup confirms the endpoint; a matching string alone is not identity.
-    const selected = Array.prototype.slice.call(arguments, 2);
+    // Rooted selection already owns the same isolated node_N properties.
+    // Other scope modes supply each original object as a separate argument.
+    const count = options.selectedCount ?? arguments.length - 2;
+    const at = options.selectedCount === undefined
+      ? index => arguments[index + 2]
+      : index => arguments[2]['node_' + index];
     const endpoint = id => {
       if (!id || id.length > options.maxChars || /[\t\n\f\r ]/.test(id)) return null;
       let index = null;
-      for (let i = 0; i < selected.length; i++) {
-        const node = selected[i];
+      for (let i = 0; i < count; i++) {
+        const node = at(i);
         if (!(node instanceof Element) || !node.isConnected || node.ownerDocument !== expectedDocument) continue;
         if (Element.prototype.getAttribute.call(node, 'id') === id) {
           if (index !== null) return null;
           index = i;
         }
       }
-      return index !== null && Document.prototype.getElementById.call(expectedDocument, id) === selected[index] ? index : null;
+      return index !== null && Document.prototype.getElementById.call(expectedDocument, id) === at(index) ? index : null;
     };
     const controls = text(attr('aria-controls'));
     if (controls !== null) {
       const ids = controls.trim().split(/[\t\n\f\r ]+/);
-      if (ids.length <= selected.length) out.controls = [...new Set(ids.map(endpoint).filter(index => index !== null))];
+      if (ids.length <= count) out.controls = [...new Set(ids.map(endpoint).filter(index => index !== null))];
     }
     // Explicit application declaration only. Never infer membership from ancestry,
     // labels or rectangles, and never expand the selected scope to find parts.
@@ -50,7 +55,7 @@ function readNode(options, expectedDocument) {
     const componentParts = text(attr('data-component-parts'));
     if (componentKey && componentParts && componentKey.length <= 256) {
       const ids = componentParts.trim().split(/[\t\n\f\r ]+/);
-      if (ids.length <= selected.length) {
+      if (ids.length <= count) {
         const members = ids.map(endpoint);
         if (members.every(index => index !== null) && new Set(members).size === members.length)
           out.component = {key:componentKey, members};

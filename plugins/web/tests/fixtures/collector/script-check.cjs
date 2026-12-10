@@ -82,8 +82,16 @@ trigger.attrs['aria-activedescendant']='popup';document.activeElement=trigger;do
 const state=JSON.stringify([trigger.attrs,popup.attrs,trigger.state,popup.state]);
 let linked=relationRead(trigger,[trigger,popup]);assert.deepEqual(Array.from(linked.controls),[1]);assert.equal(linked.activeDescendant,1);
 assert.equal(relationRead(popup,[trigger,popup]).declaredAnchor,0);
+function heldRelationRead(node, nodes) {
+  context.node=node;context.options={fields:['focused','layout_bounds'],maxChars:100,sensitive:false,selectedCount:nodes.length};
+  context.held=Object.fromEntries(nodes.map((value,index)=>['node_'+index,value]));
+  return vm.runInContext('readNode.call(node, options, expected, held)',context,{timeout:100});
+}
+assert.deepEqual(Array.from(heldRelationRead(trigger,[trigger,popup]).controls),[1]);
+assert.equal(heldRelationRead(popup,[trigger,popup]).declaredAnchor,0);
+
 assert.equal(JSON.stringify([trigger.attrs,popup.attrs,trigger.state,popup.state]),state);
-const duplicatePopup=identified('popup');assert.deepEqual(Array.from(relationRead(trigger,[trigger,popup,duplicatePopup]).controls),[]);
+const duplicatePopup=identified('popup');assert.deepEqual(Array.from(heldRelationRead(trigger,[trigger,popup,duplicatePopup]).controls),[]);assert.deepEqual(Array.from(relationRead(trigger,[trigger,popup,duplicatePopup]).controls),[]);
 document.idNodes=[duplicatePopup,trigger,popup];assert.deepEqual(Array.from(relationRead(trigger,[trigger,popup]).controls),[],'unselected browser endpoint cannot be replaced by same ID');
 document.idNodes=[trigger,popup,external];trigger.attrs['aria-controls']='missing';assert.deepEqual(Array.from(relationRead(trigger,[trigger,popup]).controls),[]);
 trigger.attrs['aria-controls']='x'.repeat(101);assert.equal(relationRead(trigger,[trigger,popup]).controls,undefined);

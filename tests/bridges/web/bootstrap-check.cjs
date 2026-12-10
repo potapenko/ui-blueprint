@@ -402,7 +402,13 @@ async function live(){
           const panel=await invoke(ws,page.url(),'#deep-panel',4,['--json']);
           assert(panel.bytes.length>131072);
           assert.equal(JSON.parse(panel.stdout).artifact.data.result.data.nodes.length,60);
-          console.log('PASS scope: 24-element chooser, 32/33 elements and deep 60-element panel with over 256 visits');
+          await page.evaluate(()=>{
+            const root=document.createElement('section');root.id='many-handles';document.body.append(root);
+            for(let i=1;i<230;i++){const child=document.createElement('span');child.hidden=true;root.append(child);}
+          });
+          const many=await invoke(ws,page.url(),'#many-handles',4,['--json']);
+          assert.equal(JSON.parse(many.stdout).artifact.data.result.data.nodes.length,230);
+          console.log('PASS source-sized panels, 32/33/60/230 elements and late rooted identity checks');
 
         }
         if(addressing){

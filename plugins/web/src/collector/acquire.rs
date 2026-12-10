@@ -30,6 +30,8 @@ struct ReadOptions<'a> {
     max_chars: usize,
     sensitive: bool,
     remaining_ms: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    selected_count: Option<usize>,
 }
 #[derive(Serialize)]
 #[serde(untagged)]
@@ -201,14 +203,20 @@ impl Collector {
             }
             let object = &handles[index];
             let mut arguments = Vec::new();
+            let argument_count = if rooted_container.is_some() {
+                3
+            } else {
+                handles.len() + 2
+            };
             arguments
-                .try_reserve_exact(handles.len() + 2)
+                .try_reserve_exact(argument_count)
                 .map_err(|_| Failure::new(ErrorKind::Limit))?;
             arguments.push(Argument::Options {
                 value: ReadOptions {
                     fields: &request.context.fields,
                     max_chars: self.limits.max_text_bytes / 6,
                     sensitive: sensitivity == Sensitivity::Sensitive,
+                    selected_count: rooted_container.as_ref().map(|_| node_count),
                     remaining_ms: budget
                         .deadline
                         .saturating_duration_since(Instant::now())
@@ -221,11 +229,17 @@ impl Collector {
                     .as_deref()
                     .ok_or(Failure::new(ErrorKind::Malformed))?,
             });
-            arguments.extend(
-                handles
-                    .iter()
-                    .map(|handle| Argument::Object { object_id: handle }),
-            );
+            if let Some(container) = rooted_container.as_deref() {
+                arguments.push(Argument::Object {
+                    object_id: container,
+                });
+            } else {
+                arguments.extend(
+                    handles
+                        .iter()
+                        .map(|handle| Argument::Object { object_id: handle }),
+                );
+            }
             let params = Read {
                 object_id: object,
                 function_declaration: READ_NODE,
@@ -326,7 +340,6 @@ impl Collector {
         // Final identity/root continuity remains AFTER all source/context reads.
         self.verify_document(budget)?;
         if let Some(document) = document.as_deref() {
-            self.verify_nodes(document, &handles, budget)?;
             if let Some(container) = rooted_container.as_deref() {
                 self.verify_rooted(
                     container,
@@ -335,6 +348,8 @@ impl Collector {
                     request.limits.max_depth,
                     budget,
                 )?;
+            } else {
+                self.verify_nodes(document, &handles, budget)?;
             }
         }
         Ok(())
@@ -381,6 +396,7 @@ impl Collector {
                                     max_chars: self.limits.max_text_bytes / 6,
                                     sensitive: records.dom[index].1.sensitive,
                                     remaining_ms: 0,
+                                    selected_count: None,
                                 },
                             },
                             Argument::Object {
