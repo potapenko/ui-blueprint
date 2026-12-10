@@ -29,8 +29,9 @@ struct NativeAcquisitionLimits: Codable {
             (value_utf8_bytes,4096), (action_names,32), (action_name_utf8_bytes,256),
             (batch_values,8), (batch_utf8_bytes,16384), (copied_utf8_bytes,262144),
             (response_slots,65536), (response_string_utf8_bytes,1048576),
-            (image_width,4096), (image_height,4096), (image_pixels,8388608),
-            (image_bytes,67108864), (png_bytes,67108864), (sidecar_bytes,16384)]
+            (sidecar_bytes,16384)]
+        guard [image_width, image_height, image_pixels, image_bytes, png_bytes].allSatisfy({ $0 > 0 })
+        else { throw NativeAcquisitionError.limit }
         guard pairs.allSatisfy({ $0.0 > 0 && $0.0 <= $0.1 }) else { throw NativeAcquisitionError.limit }
     }
 }
@@ -209,8 +210,7 @@ final class NativeAcquisition {
         guard width.isFinite, height.isFinite, scale.isFinite, width > 0, height > 0, scale > 0 else { throw NativeAcquisitionError.invalidValue }
         let w = (width * scale).rounded(), h = (height * scale).rounded()
         guard w.isFinite, h.isFinite, w > 0, h > 0,
-              w <= Double(limits.image_width), h <= Double(limits.image_height) else { throw NativeAcquisitionError.limit }
-        let wi = Int(w), hi = Int(h)
+              let wi = Int(exactly: w), let hi = Int(exactly: h) else { throw NativeAcquisitionError.limit }
         try imageFootprint(width: wi, height: hi, rowBytes: nativeMultiply(wi, 4))
         return (wi, hi)
     }
@@ -219,7 +219,7 @@ final class NativeAcquisition {
         guard width > 0, height > 0, width <= limits.image_width, height <= limits.image_height,
               try nativeMultiply(width, height) <= limits.image_pixels,
               rowBytes >= (try nativeMultiply(width, 4)),
-              try nativeMultiply(rowBytes, height) <= limits.image_bytes else { throw NativeAcquisitionError.limit }
+              try nativeMultiply(rowBytes, height) <= min(limits.image_bytes, Int(clamping: ProcessInfo.processInfo.physicalMemory)) else { throw NativeAcquisitionError.limit }
     }
     func returnedImage(width: Int, height: Int, rowBytes: Int, requested: (Int, Int)) throws {
         guard width == requested.0, height == requested.1 else { throw NativeAcquisitionError.invalidValue }

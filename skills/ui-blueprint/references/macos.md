@@ -288,8 +288,8 @@ Only numeric metadata from the selected PID is returned, never foreign titles.
 not yet exist. The command returns bounded JSON and writes `window.png` plus
 `capture.json`. PNG is native lossless full-window SDR, at source scale, without
 shadow/cursor/audio/child windows and without resizing/upscaling. Keep images and staging files according to the task ownership and retention policy.
-The default deadline is5seconds; `--deadline-ms` accepts100–10000. Pixel ceilings
-4096 per side and8,388,608 total refuse larger output rather than downscale it.
+The platform watchdog defaults to five seconds. A positive `--deadline-ms` sets the caller’s wait.
+The standalone command uses the natural window dimensions, checks raw storage and streams the lossless PNG.
 
 Metadata binds PID/bundle/launch and CGID, records actual window/filter rectangles,
 point_pixel_scale and PNG dimensions/hash, and provides verified screen-to-image

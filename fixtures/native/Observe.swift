@@ -104,15 +104,18 @@ enum CaptureAdmission { case legacyRun, parentOwned }
     static func callback<Value>(stage: String, deadline: Double,
         begin: (@escaping @Sendable (Value?, (any Error)?) -> Void) -> Void) async throws -> Value {
         let gate = CaptureReply<CaptureTransfer<Value>>()
+        let timer = DispatchSource.makeTimerSource(queue: .global())
+        timer.setEventHandler { gate.finish(.failure(OwnedCaptureError.timeout(stage))) }
+        let fire = UInt64(exactly: (deadline * 1_000_000_000).rounded(.up))
+        timer.schedule(deadline: fire.map(DispatchTime.init(uptimeNanoseconds:)) ?? .distantFuture)
+        timer.resume()
+        defer { timer.cancel() }
         let transferred: CaptureTransfer<Value> = try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 gate.install(continuation)
                 guard gate.pending else { return }
                 let remaining = deadline - ProcessInfo.processInfo.systemUptime
                 guard remaining > 0 else { gate.finish(.failure(OwnedCaptureError.timeout(stage))); return }
-                DispatchQueue.global().asyncAfter(deadline: .now() + remaining) {
-                    gate.finish(.failure(OwnedCaptureError.timeout(stage)))
-                }
                 // No gate/global lock is held over the platform call.
                 begin { value, error in
                     if let error {
@@ -133,7 +136,7 @@ enum CaptureAdmission { case legacyRun, parentOwned }
     static func capture(windowID: UInt32, pid: Int32, budget: Double = 2,
                         admission: CaptureAdmission = .legacyRun, acquisition: NativeAcquisition) async throws -> OwnedCapture {
         try acquisition.check()
-        guard budget.isFinite && budget > 0 && budget <= 2 else { throw OwnedCaptureError.resourceUnavailable }
+        guard budget.isFinite && budget > 0 else { throw OwnedCaptureError.resourceUnavailable }
         let fault = admission == .legacyRun ? try validatedFault(ProcessInfo.processInfo.environment["UIB_CAPTURE_FAULT"]) : nil
         if fault == nil { guard CGPreflightScreenCaptureAccess() else { throw OwnedCaptureError.permissionRequired } }
         let begin = ProcessInfo.processInfo.systemUptime

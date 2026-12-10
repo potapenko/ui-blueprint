@@ -33,7 +33,8 @@ import Darwin
         refuses { _ = try NativeWindowCapture.Options.parse([]) }
         refuses { _ = try NativeWindowCapture.Options.parse(valid + ["--pid","999"]) }
         refuses { _ = try NativeWindowCapture.Options.parse(valid + ["--unknown","private-canary"]) }
-        refuses { _ = try NativeWindowCapture.Options.parse(valid + ["--deadline-ms","10001"]) }
+        expect(try NativeWindowCapture.Options.parse(valid + ["--deadline-ms","10001"]).deadlineMS == 10001)
+        refuses { _ = try NativeWindowCapture.Options.parse(valid + ["--deadline-ms","0"]) }
         refuses { _ = try NativeWindowCapture.Options.parse(valid + ["--expected-launch-time","nan"]) }
         var changed=valid;changed[1]="0";refuses { _ = try NativeWindowCapture.Options.parse(changed) }
         changed=valid;changed[3]="4294967296";refuses { _ = try NativeWindowCapture.Options.parse(changed) }
@@ -67,7 +68,9 @@ import Darwin
         let acquisition=try NativeAcquisition(NativeWindowCapture.limits(),deadline:ProcessInfo.processInfo.systemUptime+10)
         let dims=try acquisition.imageDimensions(width:1920,height:1050,scale:2)
         expect(dims.0==3840 && dims.1==2100)
-        refuses { _ = try acquisition.imageDimensions(width:4096,height:4096,scale:2) }
+        let large = try acquisition.imageDimensions(width:4096,height:4096,scale:2)
+        expect(large.0 == 8192 && large.1 == 8192)
+        refuses { _ = try acquisition.imageDimensions(width:Double(Int.max),height:2,scale:1) }
         try FileManager.default.removeItem(at:link)
         try FileManager.default.removeItem(at:options.output)
         print("Native window capture boundary checks: \(count) passed")

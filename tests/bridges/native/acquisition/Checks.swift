@@ -24,7 +24,11 @@ import Darwin
         func owner(_ changes: [String: Int] = [:]) throws -> NativeAcquisition { try NativeAcquisition(limits(changes), deadline: deadline) }
         for (key, maximum) in profile {
             refuses { _ = try limits([key: 0]) }
-            refuses { _ = try limits([key: maximum + 1]) }
+            if key.hasPrefix("image_") || key == "png_bytes" {
+                _ = try limits([key: maximum + 1])
+            } else {
+                refuses { _ = try limits([key: maximum + 1]) }
+            }
         }
         refuses { _ = try nativeAdd(Int.max, 1) }
         refuses { _ = try nativeMultiply(Int.max, 2) }

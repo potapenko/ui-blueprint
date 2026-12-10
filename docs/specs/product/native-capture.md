@@ -1,6 +1,6 @@
 # Exact native window PNG
 
-- Node type: leaf; domain: `uib.native-capture`; contract: `UIB.NATIVE-CAPTURE@2`.
+- Node type: leaf; domain: `uib.native-capture`; contract: `UIB.NATIVE-CAPTURE@3`.
 - Authority: Active / Evolving; bounded local qualification: [delivery](../../plans/native-window-capture.md).
 - Authority source: direct user messages01a1ddf8-8471-7e91-88d4-dc38e80cf501 and
   01a1ddfa-0e60-74d2-b771-de13f9467652, chat01a1dcba-7955-7591-9bfb-4d0078eea8cf,
@@ -21,7 +21,7 @@ prompt, install or retry is implied. PID/window are explicit; no alternate-windo
 fallback. The caller may pin a known process launch time; otherwise the command
 records the currently resolved launch at entry and holds it through publication.
 
-`capture-window --list-windows --pid P --expected-bundle B` resolves at most32
+`capture-window --list-windows --pid P --expected-bundle B` lists the matching
 CGWindowIDs/frames/layers/on-screen flags for that PID with process launch identity.
 No capture or automatic candidate selection occurs. It outputs no titles or foreign
 window details; missing/overflowed inventory refuses. CG inventory allocation is
@@ -72,10 +72,7 @@ visibility/occlusion. Layout/AX/hit/paint bounds are not inferred from PNG metad
 
 ## CAPTURE.LIMITS / FAILURE
 
-Default operation deadline5000ms, caller range100–10000ms; monotonic watchdog and
-existing capture callback deadline bound exit. No polling or retry. Fixed capture
-admission ceilings4096×4096,8,388,608 pixels,64MiB raw/PNG,16KiB metadata; source
-allocation internals remain opaque. Over-limit refuses instead of downscaling.
+@3 follows the 2026-12-10 request to remove built-in capture ceilings. Use the actual selected window dimensions and scale. Reject unrepresentable dimensions or stride/area overflow before capture or encoding. Bound the one-shot raw image admission by physical memory and stream PNG and its hash. The platform call has a 5000ms default watchdog. The caller may specify any positive deadline representable by the monotonic clock. The helper still terminates on cancellation, source or IO failure. Enumerate the selected process’s matching window records completely. Legacy AX callers retain their own explicit acquisition budgets.
 The output destination is validated before capture. Existing files/symlinks,
 malformed/duplicate flags, invalid bounds/identity and unavailable permission fail.
 stdout success is one full JSON object; errors are payload-free fixed diagnostics
