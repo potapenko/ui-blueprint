@@ -18,15 +18,11 @@ enum RuntimeRefusal: String, Error {
 /// Fixed, value-free evidence from the guard that refused acquisition.
 struct RuntimeSourceLimit: Error {
     enum Kind: String {
-        case nativeNodes = "native_nodes", nativeDepth = "native_depth"
-        case sourceNodes = "source_nodes", sourceDepth = "source_depth"
         case typeNameBytes = "type_name_bytes", typeNameControls = "type_name_controls"
         case snapshotSequence = "snapshot_sequence"
 
         var limit: UInt64 {
             switch self {
-            case .nativeNodes, .sourceNodes: return 1_048_576
-            case .nativeDepth, .sourceDepth: return 512
             case .typeNameBytes: return 65_536
             case .typeNameControls: return 0
             case .snapshotSequence: return UInt64.max
@@ -130,9 +126,6 @@ struct RuntimeSubtreeSelection {
 
 @MainActor
 final class RuntimeCollector {
-    static let maxNodes = 1_048_576
-    static let maxDepth = 512
-    nonisolated static let maxBytes = 1024 * 1024 * 1024
 
     private final class Witness {
         weak var window: RuntimeWindow?
@@ -153,7 +146,7 @@ final class RuntimeCollector {
         }
     }
 
-    func capture(windowNumber: Int?, expectedGeneration: String?, source: RuntimeSource = .swiftui, labelStyle: Bool = false, fontResolution: Bool = false) throws -> RuntimeObservation {
+    func capture(windowNumber: Int?, expectedGeneration: String?, source: RuntimeSource = .swiftui, labelStyle: Bool = false, fontResolution: Bool = false, checkCancellation: () throws -> Void = {}) throws -> RuntimeObservation {
         guard (!labelStyle && !fontResolution) || source == .uikit else { throw RuntimeRefusal.invalidRequest }
         if source == .uikit, !RuntimePlatform.supportsUIKit { throw RuntimeRefusal.unsupportedSource }
         let profile = ProcessInfo.processInfo.environment["SWIFTUI_VIEW_DEBUG"]
@@ -171,33 +164,31 @@ final class RuntimeCollector {
         var hostCount = 0
         var emptyHostCount = 0
 
-        func visit(_ view: RuntimeView, depth: Int) throws {
-            nativeCount += 1
-            guard nativeCount <= Self.maxNodes else {
-                throw RuntimeSourceLimit(kind: .nativeNodes, observed: UInt64(nativeCount))
+        func visit(_ rootView: RuntimeView) throws {
+            var pending = [rootView]
+            while let view = pending.popLast() {
+                if nativeCount.isMultiple(of: 256) { try checkCancellation() }
+                nativeCount += 1
+                if let host = view as? any RuntimeHosting {
+                    try checkCancellation()
+                    let before = nodes.count
+                    try Self.collect(try host.runtimeGeometryTree(), root: hostCount, nodes: &nodes, checkCancellation: checkCancellation)
+                    hostCount += 1
+                    if nodes.count == before { emptyHostCount += 1 }
+                }
+                pending.append(contentsOf: view.subviews.reversed())
             }
-            guard depth <= Self.maxDepth else {
-                throw RuntimeSourceLimit(kind: .nativeDepth, observed: UInt64(depth))
-            }
-            if let host = view as? any RuntimeHosting {
-                let root = hostCount
-                hostCount += 1
-                let before = nodes.count
-                try Self.collect(try host.runtimeGeometryTree(), root: root, nodes: &nodes)
-                if nodes.count == before { emptyHostCount += 1 }
-            }
-            for child in view.subviews { try visit(child, depth: depth + 1) }
         }
         var nativeRoot = content
         while let parent = nativeRoot.superview, parent.window === window { nativeRoot = parent }
         if source == .uikit {
             #if (os(iOS) || os(tvOS)) && targetEnvironment(simulator)
-            nodes = try RuntimeUIKit.collect(window, labelStyle: labelStyle, fontResolution: fontResolution)
+            nodes = try RuntimeUIKit.collect(window, labelStyle: labelStyle, fontResolution: fontResolution, checkCancellation: checkCancellation)
             #else
             throw RuntimeRefusal.unsupportedSource
             #endif
         } else {
-            try visit(nativeRoot, depth: 0)
+            try visit(nativeRoot)
             guard hostCount > 0, !nodes.isEmpty else { throw RuntimeRefusal.unsupportedSource }
         }
         guard window.runtimeVisible, window.runtimeContent === content, witness(window) == generation else {
@@ -231,15 +222,11 @@ final class RuntimeCollector {
         return value.generation
     }
 
-    static func collect(_ roots: [_ViewDebug.Data], root: Int, nodes: inout [RuntimeNode]) throws {
-        var pending = roots.reversed().map { ($0, Optional<Int>.none, 0) }
-        while let (value, parent, depth) = pending.popLast() {
-            guard nodes.count < maxNodes else {
-                throw RuntimeSourceLimit(kind: .sourceNodes, observed: UInt64(nodes.count) + 1)
-            }
-            guard depth <= maxDepth else {
-                throw RuntimeSourceLimit(kind: .sourceDepth, observed: UInt64(depth))
-            }
+    static func collect(_ roots: [_ViewDebug.Data], root: Int, nodes: inout [RuntimeNode], checkCancellation: () throws -> Void = {}) throws {
+        var pending = roots.reversed().map { ($0, Optional<Int>.none) }
+        try checkCancellation()
+        while let (value, parent) = pending.popLast() {
+            if nodes.count.isMultiple(of: 256) { try checkCancellation() }
             let fields = Mirror(reflecting: value).children
             guard let data = fields.first(where: { $0.label == "data" })?.value as? [_ViewDebug.Property: Any],
                   let children = fields.first(where: { $0.label == "childData" })?.value as? [_ViewDebug.Data]
@@ -267,11 +254,7 @@ final class RuntimeCollector {
             nodes.append(RuntimeNode(index: index, parent: parent, hostingRoot: root,
                                      type: type, position: position, size: size,
                                      positionSource: positionSource, sizeSource: sizeSource, transform: transform))
-            guard pending.count + children.count + nodes.count <= maxNodes else {
-                throw RuntimeSourceLimit(kind: .sourceNodes,
-                                         observed: UInt64(pending.count + children.count + nodes.count))
-            }
-            pending.append(contentsOf: children.reversed().map { ($0, Optional(index), depth + 1) })
+            pending.append(contentsOf: children.reversed().map { ($0, Optional(index)) })
         }
     }
 

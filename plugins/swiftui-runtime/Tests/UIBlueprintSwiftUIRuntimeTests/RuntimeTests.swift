@@ -222,8 +222,6 @@ final class RuntimeTests: XCTestCase {
         let observation = RuntimeObservation(id: "o", start: 1, end: 2, window: 7, windowGeneration: "g", nodes: nodes)
         let bytes = try RuntimeEncoding.discovery(observation, session: "s", bundle: "fixture", request: "r")
         XCTAssertGreaterThan(bytes.count, 16 * 1024 * 1024)
-        XCTAssertLessThan(bytes.count, RuntimeCollector.maxBytes)
-        XCTAssertEqual(RuntimeCollector.maxBytes, 1_073_741_824)
     }
 
     func testTransformOrderAndUnknownEncoding() throws {

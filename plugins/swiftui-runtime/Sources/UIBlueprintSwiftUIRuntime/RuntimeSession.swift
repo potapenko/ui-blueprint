@@ -62,15 +62,13 @@ public final class BlueprintRuntimeSession {
         defer { processing = false }
         guard let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) else { return }
         let requests = files.filter { $0.lastPathComponent.hasSuffix(".request.json") }.sorted { $0.lastPathComponent < $1.lastPathComponent }
-        let overloaded = requests.count > 32 || files.count > 256
-        for file in requests.prefix(32) {
+        // Claim a batch per filesystem turn. Each rename wakes the source for any remaining requests.
+        for file in requests.lazy.filter({ UUID(uuidString: String($0.lastPathComponent.dropLast(".request.json".count))) != nil }).prefix(32) {
             let id = String(file.lastPathComponent.dropLast(".request.json".count))
-            guard UUID(uuidString: id) != nil else { continue }
             do {
                 // Claim invalid requests too: publishing their error must not
                 // retrigger the same input forever through directory events.
                 let data = try RuntimeInput.claim(file, in: directory)
-                if overloaded { throw RuntimeRefusal.busy }
                 guard let shape = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                       Set(["version", "id", "run", "capability", "operation", "window", "windowGeneration"]).isSubset(of: Set(shape.keys)),
                       Set(shape.keys).isSubset(of: ["version", "id", "run", "capability", "operation", "window", "windowGeneration", "subtreeType", "source", "labelStyle", "fontResolution"])
@@ -109,8 +107,9 @@ public final class BlueprintRuntimeSession {
                 case "windows": response["windows"] = collector.windows()
                 case "capture", "discover":
                     let observation = try collector.capture(windowNumber: request.window, expectedGeneration: request.windowGeneration,
-                        source: request.source == "uikit" ? .uikit : .swiftui, labelStyle: request.labelStyle == true, fontResolution: request.fontResolution == true)
-                        .selecting(type: request.subtreeType)
+                        source: request.source == "uikit" ? .uikit : .swiftui, labelStyle: request.labelStyle == true, fontResolution: request.fontResolution == true) {
+                            if self.isCancelled(id) { throw RuntimeRefusal.cancelled }
+                        }.selecting(type: request.subtreeType)
                     guard !isCancelled(id) else { throw RuntimeRefusal.cancelled }
                     let bytes: Data
                     let artifact: String

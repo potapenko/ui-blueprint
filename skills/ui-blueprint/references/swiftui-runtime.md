@@ -81,7 +81,7 @@ absent from the list is not an exposed nominal node; don't guess an identity or
 call an unrelated unique node the requested component. If no attributable unique
 root exists, report that remaining selection limitation.
 
-Discovery uses the same1048576-node/depth512 source bounds and1GiB artifact cap.
+Discovery traverses the same selected window source and verifies its complete output.
 It still calls the same opaque Apple getter; compact output is not a cheaper or
 preemptible source-read guarantee. `coverage` reports source/unknown-type/hosting
 root counts; completeness concerns the exposed source tree, not every application
@@ -117,8 +117,7 @@ records excluded context branches. Original local spaces, transforms, inherited
 source keys and retained child order remain. Context ancestors are not complete
 exports of their other children; the Snapshot scope is the subtree with context.
 
-The source still reads the selected window under the same 1048576-node/depth512
-bounds, and the response still has the 1GiB limit. The flag can resolve an
+The current SDK traverses the selected window iteratively with cancellation checks. The matching caller reads the bound artifact at its actual length. The flag can resolve an
 **output** overflow when the requested subtree is small; it cannot bypass a source
 limit or guarantee that Apple's getter does less work. An oversized subtree still
 refuses. No automatic fallback changes an ordinary whole-window request.
@@ -224,13 +223,13 @@ no Snapshot or discovery artifact is published. Neither discovery nor subtree
 selection bypasses source limits. Do not infer the application's guard from a
 fixture failure or change the target state to hide an overflow.
 
-Normal default timeout is thirty seconds, with an explicit overall CLI cap of120.
+The caller defaults to a thirty-second deadline. It accepts a longer positive finite timeout.
 For a heavy full-window live measurement, pass `--timeout 120` explicitly. A
 qualified34884-node Mac Word/Next source read alone took about19s, before encoding
 and Rust analysis; default30 is not a guarantee for that combined workflow.
 Reuse a saved full Snapshot for related measurements instead of repeating capture.
 Timeout never guarantees preemption of the synchronous getter; do not auto-retry.
-The request metadata cap remains16KiB; depth512 and privacy rules are unchanged.
+Request metadata is limited to 16 KiB before session authorization. Historical node/depth refusal values remain attributable to the old endpoint that returned them.
 Use the updated SDK and matching caller for the larger artifact/node capacity.
 New callers retain historical source_limit node ceilings from0.10.1 endpoints.
 Live measurement requires Rust help advertising `measure --json --result-only`

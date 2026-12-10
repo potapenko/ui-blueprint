@@ -22,7 +22,7 @@ final class SourceLimitTests: XCTestCase {
         }
     }
 
-    @MainActor func testActualSourceAtNodeLimitAndNextNodeRefusal() throws {
+    @MainActor func testActualSourceBeyondFormerNodeLimitAndCancellation() throws {
         guard ProcessInfo.processInfo.environment["SWIFTUI_VIEW_DEBUG"] == "29" else {
             throw XCTSkip("Run this source boundary fixture with SWIFTUI_VIEW_DEBUG=29")
         }
@@ -38,16 +38,13 @@ final class SourceLimitTests: XCTestCase {
             (0..<count).map { RuntimeNode(index: $0, parent: nil, hostingRoot: 0,
                 type: "Fixture.Context", position: nil, size: nil) }
         }
-        var exact = prefix(RuntimeCollector.maxNodes - sample.count)
-        try RuntimeCollector.collect(roots, root: 1, nodes: &exact)
-        XCTAssertEqual(exact.count, RuntimeCollector.maxNodes)
-        var over = prefix(RuntimeCollector.maxNodes - sample.count + 1)
-        XCTAssertThrowsError(try RuntimeCollector.collect(roots, root: 1, nodes: &over)) { error in
-            let limit = error as? RuntimeSourceLimit
-            XCTAssertEqual(limit?.kind, .sourceNodes)
-            XCTAssertEqual(limit?.kind.limit, 1_048_576)
-            XCTAssertEqual(limit?.observed, 1_048_577)
+        var over = prefix(1_048_576)
+        try RuntimeCollector.collect(roots, root: 1, nodes: &over)
+        XCTAssertEqual(over.count, 1_048_576 + sample.count)
+        XCTAssertThrowsError(try RuntimeCollector.collect(roots, root: 1, nodes: &over) { throw RuntimeRefusal.cancelled }) {
+            XCTAssertEqual($0 as? RuntimeRefusal, .cancelled)
         }
+
     }
 }
 #endif

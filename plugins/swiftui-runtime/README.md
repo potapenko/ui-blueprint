@@ -72,13 +72,12 @@ With a matching SDK, `capture`, `tree` and `measure` also accept
 nominal type and all its descendants before serialization; ancestors are retained
 and explicitly labelled as context. It does not change the existing post-capture
 `--type` filter. Missing/ambiguous types refuse, and the caller checks the endpoint's
-`capture-subtree-type` capability before dispatch. Source node/depth and output
-capacity is1048576 nodes/native views and1GiB per artifact; depth512 remains. Some custom View
+`capture-subtree-type` capability before dispatch. The current SDK iterates the complete selected tree with cancellation checks; the caller verifies the original file length and hash. Some custom View
 names are not exposed as standalone source nodes. See [scoped query semantics](../../skills/ui-blueprint/references/swiftui-runtime.md#select-a-component-before-export).
 
 A matching SDK/caller preserves `sourceLimit` and exit4 while adding a bounded
 `source_limit` diagnostic: `kind`, `limit`, `observed`. For example,
-`{"kind":"source_nodes","limit":1048576,"observed":1048577}` means the collector
+`{"kind":"source_nodes","limit":1048576,"observed":1048577}` from an older endpoint means that version
 encountered at least1048577 nodes, not that it counted the entire tree. Other kinds
 distinguish native/source depth, native nodes, type-name bytes/control presence
 and exhausted snapshot sequence. No type names or model values are included.

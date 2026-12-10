@@ -1,9 +1,12 @@
 # In-process SwiftUI runtime geometry
-- Node type: leaf; domain: `uib.swiftui-runtime`; contract: `UIB.SWIFTUI-RUNTIME@8`.
+- Node type: leaf; domain: `uib.swiftui-runtime`; contract: `UIB.SWIFTUI-RUNTIME@9`.
 - Authority: Active; stability: Evolving; experimental release scope below, full app acceptance remains incomplete.
 - Authority: direct user continuation in chat01a20a46 on2026-11-23: continue until fresh query geometry works, without new plans, screen-specific fixes or GUI Xcode dependencies; PLAN.UIB.SWIFTUI-GEOMETRY@3 records scope.
 - Requires: [BOUNDARIES](boundaries.md), [MODEL](model.md), [IDENTITY](identity.md), [GEOMETRY](geometry.md), [PRIVACY](privacy.md), [EXCHANGE](exchange.md), [LIFECYCLE](lifecycle.md), [CACHE](cache.md), [CLI](cli.md).
 - Scope: separate opt-in Debug library and matching caller; existing marker SDK, external debugger/cache acquisition, snapshots and actions stay unchanged.
+
+## RUNTIME.CAPACITY — 2026-12-10
+The user's capacity instruction replaces the historical source/native node, depth and produced-artifact maxima below. Traverse the authorized hosting or UIKit tree iteratively in source order. Honor cancellation during traversal and before publication. Use the exact length and hash of the protected regular artifact for caller admission. Older endpoints retain their historical refusal values and interpretations. Fixed authenticated selection, type sanitization, control message validation and window generation still apply. Queue service may process a batch per turn without refusing later valid requests solely because other requests or files exist.
 
 ## RUNTIME.SOURCE
 Use the installed SDK's typed `NSHostingView._viewDebugData()` inside the opted-in process on the main actor and within a verified SwiftUI main UpdateGroup scope. A protocol conformance locates existing hosting roots, including SwiftUI App-created roots, without replacing UI. This underscored development API is version-qualified, not a universal stable Apple API guarantee. No LLDB attach, JIT, absolute-address calls, getter ABI emulation or raster-layer encoding belongs to this path.

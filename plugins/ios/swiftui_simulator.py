@@ -8,6 +8,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import plistlib
@@ -154,7 +155,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--timeout", type=float, default=30)
     args = parser.parse_args()
-    if args.command == "pair" and not 0 < args.timeout <= 120:
+    if args.command == "pair" and (not math.isfinite(args.timeout) or args.timeout <= 0):
         raise ValueError("invalid_deadline")
     caller = runtime_caller()
     result = launch(args, caller) if args.command == "launch" else pair(args, caller)

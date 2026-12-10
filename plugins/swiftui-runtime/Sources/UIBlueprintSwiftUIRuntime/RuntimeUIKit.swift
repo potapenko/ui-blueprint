@@ -3,16 +3,11 @@ import UIKit
 
 /// Read-only model geometry. No text, accessibility, descriptions or presentation layers.
 @MainActor enum RuntimeUIKit {
-    static func collect(_ window: UIWindow, labelStyle: Bool = false, fontResolution: Bool = false) throws -> [RuntimeNode] {
+    static func collect(_ window: UIWindow, labelStyle: Bool = false, fontResolution: Bool = false, checkCancellation: () throws -> Void = {}) throws -> [RuntimeNode] {
         var nodes: [RuntimeNode] = []
-        var pending: [(UIView, Int?, Int)] = [(window, nil, 0)]
-        while let (view, parent, depth) = pending.popLast() {
-            guard nodes.count < RuntimeCollector.maxNodes else {
-                throw RuntimeSourceLimit(kind: .nativeNodes, observed: UInt64(nodes.count) + 1)
-            }
-            guard depth <= RuntimeCollector.maxDepth else {
-                throw RuntimeSourceLimit(kind: .nativeDepth, observed: UInt64(depth))
-            }
+        var pending: [(UIView, Int?)] = [(window, nil)]
+        while let (view, parent) = pending.popLast() {
+            if nodes.count.isMultiple(of: 256) { try checkCancellation() }
             guard view === window || view.window === window else { throw RuntimeRefusal.staleWindow }
             let bounds = view.bounds
             guard [bounds.origin.x, bounds.origin.y, bounds.width, bounds.height].allSatisfy(\.isFinite),
@@ -28,12 +23,7 @@ import UIKit
             if fontResolution, let probe = view as? RuntimeFontResolutionView {
                 nodes[index].fontResolution = probe.sample?()
             }
-            let children = view.subviews
-            guard nodes.count + pending.count + children.count <= RuntimeCollector.maxNodes else {
-                throw RuntimeSourceLimit(kind: .nativeNodes,
-                    observed: UInt64(nodes.count + pending.count + children.count))
-            }
-            pending.append(contentsOf: children.reversed().map { ($0, Optional(index), depth + 1) })
+            pending.append(contentsOf: view.subviews.reversed().map { ($0, Optional(index)) })
         }
         return nodes
     }
@@ -46,9 +36,9 @@ import UIKit
         var planePreserved = true
         var layer: CALayer? = view.layer
         var reachedWindow = false
-        var depth = 0
+        var visited = Set<ObjectIdentifier>()
         while let current = layer {
-            guard depth <= RuntimeCollector.maxDepth,
+            guard visited.insert(ObjectIdentifier(current)).inserted,
                   finite(current.transform), finite(current.sublayerTransform),
                   current.zPosition.isFinite, current.anchorPointZ.isFinite else { return nil }
             allAffine = allAffine && CATransform3DIsAffine(current.transform)
@@ -58,7 +48,6 @@ import UIKit
                 && current.zPosition == 0 && current.anchorPointZ == 0
             if current === window.layer { reachedWindow = true; break }
             layer = current.superlayer
-            depth += 1
         }
         guard reachedWindow, allAffine || planePreserved else { return nil }
         let origin = view.convert(CGPoint.zero, to: window)

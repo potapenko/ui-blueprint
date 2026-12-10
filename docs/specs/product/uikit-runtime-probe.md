@@ -1,11 +1,13 @@
 # UIKit runtime geometry
-- Domain: `uib.uikit-runtime`; contract: `UIB.UIKIT-RUNTIME@3`.
+- Domain: `uib.uikit-runtime`; contract: `UIB.UIKIT-RUNTIME@4`.
 - Authority: Active; stability: Evolving; accepted/released baseline: none.
 - Authority source: user26Nov2026 in SDK chat01a20a46-e5d0-7710-a5ce-9a93d8b82f02:
   add general UIKit popup geometry, release it and hand it to Search, without
   screen-specific fixes or Phone design changes.
 - Requires: [SWIFTUI-SIMULATOR@2](swiftui-simulator-probe.md).
 - Read when: collecting UIKit hierarchy or selecting the UIKit runtime source.
+
+The 2026-12-10 capacity instruction applies [RUNTIME.CAPACITY](swiftui-runtime-probe.md#runtimecapacity--2026-12-10) to this in-process source. Source dimensions, privacy, app selection and layer-transform validation remain required.
 
 ## UIKIT.SOURCE
 Explicit `--source uikit` selects a distinct `uikit.runtime.layout` source through
@@ -50,7 +52,7 @@ requested bounds, not all rendered content or system processes outside the app.
 
 ## UIKIT.TRANSPORT
 Reuse run/window generation witnesses, exact selection, private capability,
-16KiB requests, queue32, node1048576/depth512/output1GiB bounds, cancellation,
+16KiB input-control validation, batch service of queued requests, cancellation,
 correlation/hash validation and atomic publication. Add optional `source=uikit`
 only to capture; omit it for legacy SwiftUI requests. Bind the returned source
 before exposing a UIKit artifact. Canonical core0.1 and Rust arithmetic remain.

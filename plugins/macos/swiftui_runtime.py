@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -14,6 +15,7 @@ import tempfile
 import time
 import uuid
 
+# Legacy budget exported for external fixture scripts. Fresh captures use the actual artifact size.
 MAX_BYTES = 1024 * 1024 * 1024
 
 
@@ -154,7 +156,11 @@ def endpoint(path):
 
 def request(session, operation, window=None, generation=None, timeout=30, subtree_type=None, *, deadline=None, source="swiftui", label_style=False, font_resolution=False):
     if deadline is None:
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise Failure("invalid_deadline")
         deadline = time.monotonic() + timeout
+    if not math.isfinite(deadline):
+        raise Failure("invalid_deadline")
     root, descriptor = endpoint(session)
     if source not in ("swiftui", "uikit") or (source == "uikit" and operation != "capture"):
         raise Failure("invalid_source_selection")
@@ -217,10 +223,17 @@ def request(session, operation, window=None, generation=None, timeout=30, subtre
             if response.get(artifact) != request_id + "." + artifact + ".json":
                 raise Failure("invalid_" + artifact + "_binding")
             artifact_path = root / response[artifact]
-            info = artifact_path.lstat()
-            if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES:
-                raise Failure("invalid_" + artifact + "_file")
-            raw = artifact_path.read_bytes()
+            fd = os.open(artifact_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+            with os.fdopen(fd, "rb") as stream:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_size <= 0:
+                    raise Failure("invalid_" + artifact + "_file")
+                try:
+                    raw = stream.read(info.st_size)
+                except (MemoryError, OverflowError):
+                    raise Failure("artifact_capacity_unavailable") from None
+                if len(raw) != info.st_size or stream.read(1):
+                    raise Failure("invalid_" + artifact + "_file")
             if hashlib.sha256(raw).hexdigest() != response.get("sha256"):
                 raise Failure(artifact + "_hash_mismatch")
             if font_resolution and response.get("font_resolution") is not True:
@@ -383,7 +396,7 @@ def main():
     elif args.command == "prepare":
         result = prepare(args)
     else:
-        if not 0 < args.timeout <= 120:
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
             raise Failure("invalid_deadline")
         args.deadline = time.monotonic() + args.timeout
         if args.command == "measure":
@@ -437,7 +450,7 @@ def measure(args, doc, raw, selected):
         # before its first useful query. An all-unknown/empty selection still
         # needs the independent validator because no measurement will run.
         if not any(state["availability"] == "known" for _, _, state in selected):
-            subprocess.run([str(bundle / "uiblueprint-validate"), "--max-bytes", str(MAX_BYTES), str(snapshot)],
+            subprocess.run([str(bundle / "uiblueprint-validate"), "--max-bytes", str(len(raw)), str(snapshot)],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=remaining())
         for node, name, state in selected:
             if state["availability"] != "known":
@@ -452,9 +465,10 @@ def measure(args, doc, raw, selected):
                          quantity_kind="length", units="pt")
             query_path = task / "query.json"
             query_path.write_bytes(encoded(dict(schema_version="0.2.0", artifact=dict(kind="geometry_query", data=query))))
+            input_bytes = len(raw) + query_path.stat().st_size
             completed = subprocess.run([str(bundle / "uiblueprint"), "measure", "--snapshot", str(snapshot),
-                "--query", str(query_path), "--space", space["id"], "--max-input-bytes", str(MAX_BYTES + 16384),
-                "--max-output-bytes", str(MAX_BYTES * 2), "--json", "--result-only"], capture_output=True, timeout=remaining())
+                "--query", str(query_path), "--space", space["id"], "--max-input-bytes", str(input_bytes),
+                "--max-output-bytes", str(input_bytes * 2), "--json", "--result-only"], capture_output=True, timeout=remaining())
             if completed.returncode not in (0, 4):
                 raise Failure("rust_measure_failed")
             answer = json.loads(completed.stdout)

@@ -29,9 +29,7 @@ enum RuntimeEncoding {
                 "empty_hosting_roots": observation.emptyHostingRoots],
             "types": names.map { ["name": $0, "count": grouped[$0]!.count] as [String: Any] },
             "nodes": nodes]
-        let data = try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
-        guard data.count <= RuntimeCollector.maxBytes else { throw RuntimeRefusal.outputLimit }
-        return data
+        return try JSONSerialization.data(withJSONObject: document, options: [.sortedKeys])
     }
 
     static func snapshot(_ observation: RuntimeObservation, session: String, bundle: String,
@@ -170,9 +168,7 @@ enum RuntimeEncoding {
                 "composition_state": ["selection": "not_requested", "field": "value"]],
             "captures": [], "coverage": coverage]
         let envelope: [String: Any] = ["schema_version": "0.1.0", "artifact": ["kind": "snapshot", "data": snapshot]]
-        let data = try JSONSerialization.data(withJSONObject: envelope, options: [.sortedKeys])
-        guard data.count <= RuntimeCollector.maxBytes else { throw RuntimeRefusal.outputLimit }
-        return data
+        return try JSONSerialization.data(withJSONObject: envelope, options: [.sortedKeys])
     }
 
     private enum Value {
