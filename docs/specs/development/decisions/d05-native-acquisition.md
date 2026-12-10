@@ -15,7 +15,7 @@ one per container/scalar/dictionary-key occurrence; string charge includes repea
 keys/values, constants and borrowed Context inserted into output. These are logical
 payload/shape metrics, not Foundation allocation sizes. Distinguish cumulative work,
 peak live ownership, destination bytes and unknown SDK costs. Use checked arithmetic.
-The image fields accept positive explicit caller budgets; the standalone [exact-window command](../../product/native-capture.md) sizes its image admission from the source and physical memory under the 2026-12-10 capacity direction. The table records the legacy AX profile. Other AX fields retain the stated maxima. Absent/invalid/overflow refuses
+The image, window-count and child-entry fields accept positive explicit caller budgets; the standalone [exact-window command](../../product/native-capture.md) sizes its image admission from the source and physical memory under the 2026-12-10 capacity direction. The table records the legacy AX profile. Other AX fields retain the stated maxima. The native first-use caller sizes window/child accounting from its output allowance. Absent/invalid/overflow refuses
 before acquisition. Request scope/fields/node/depth/output/deadline and parent caps
 can only tighten; a small output budget cannot silently remove requested fields.
 

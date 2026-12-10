@@ -69,6 +69,21 @@ import ApplicationServices
   do{_=try command(config,req:bad);preconditionFailure("false CG binding")}catch{checks+=1}
   bad=request;bad["operation"]=["operation":"observe","channels":["rendered_capture"]]
   do{_=try command(config,req:bad);preconditionFailure("capture not enabled")}catch{checks+=1}
+  let chain = NativeAXAccess(prepare: access.prepare, attribute: access.attribute,
+    count: { raw, _ in (.success, (raw as! NSNumber).intValue < 171 ? 1 : 0) },
+    page: { raw, _, _, _ in (.success, [NSNumber(value: (raw as! NSNumber).intValue + 1)] as CFArray) },
+    batch: access.batch, actions: access.actions, isElement: access.isElement)
+  var deep = request
+  var geometryContext = context; geometryContext["fields"] = ["role"]; deep["context"] = geometryContext
+  deep["limits"] = ["max_elements":171, "max_depth":171, "max_output_bytes":524288, "deadline_ms":1000]
+  focusedID = 1; switchDuringRead = false
+  let deepFrame = try NativeFocusedAX.collect(command(config,req:deep),access:chain,processCurrent:{_ in true},
+      application:{_ in NSNumber(value:0)},windowOwner:{_ in 123},permitted:{true})
+  let deepBytes = deepFrame.bytes { Data($0) }
+  let deepDoc = try JSONSerialization.jsonObject(with:deepBytes) as! [String:Any]
+  let artifact = deepDoc["artifact"] as! [String:Any], data = artifact["data"] as! [String:Any]
+  let result = data["result"] as! [String:Any]
+  expect(((result["data"] as? [String:Any])?["nodes"] as? [Any])?.count == 171)
   checks += try popupChecks(profile: profile, request: request, header: header, output: output)
   checks += try FocusedAXPublicationChecks.run(profile: profile, request: request, header: header, output: output)
   checks += try VisibleChildrenChecks.run(profile: profile, request: request, header: header, output: output)
@@ -190,7 +205,9 @@ import ApplicationServices
   reset(); var bad = request; var limits = request["limits"] as! [String:Any]
   for (key,value) in [("max_elements",161),("max_depth",10)] {
    var excessive = limits; excessive[key] = value; bad["limits"] = excessive
-   do { _ = try command(bad); preconditionFailure("ceiling enlarged") } catch { checks += 1 }
+   _ = try command(bad); checks += 1
+   excessive[key] = 0; bad["limits"] = excessive
+   do { _ = try command(bad); preconditionFailure("expected invalid budget") } catch { checks += 1 }
   }
   limits["max_elements"] = 2; bad["limits"] = limits
   let bounded = try run("node-limit",req:bad)

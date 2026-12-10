@@ -55,8 +55,9 @@ class Preparation(unittest.TestCase):
         self.assertEqual(config['process'], META['process'])
         self.assertEqual(config['collection'], 'focused-ax')
         expected = json.loads((ROOT/'tests/bridges/native/acquisition/profile.json').read_bytes())
+        expected.update(ax_windows=524288, child_entries=524288)
         self.assertEqual(config['acquisition_limits'], expected)
-        self.assertEqual(data['limits'], dict(max_elements=160, max_depth=9,
+        self.assertEqual(data['limits'], dict(max_elements=524288, max_depth=524288,
                                             max_output_bytes=524288, deadline_ms=1000))
         self.assertEqual(data['context']['surfaces'], conn['session']['surfaces'])
         self.assertEqual(data['operation'], dict(operation='observe', channels=['external_semantics']))
@@ -130,11 +131,11 @@ class Preparation(unittest.TestCase):
             path.chmod(0o644)
             files[name] = dict(sha256=caller.hashlib.sha256(data).hexdigest(), mode=0o644)
         manifest = self.stage/'distribution-manifest.json'
-        for version in ('ui-blueprint-local-4', 'ui-blueprint-local-5'):
+        for version in (f'ui-blueprint-local-{n}' for n in range(4, 10)):
             for module in ('native', 'combined'):
                 manifest.write_bytes(caller.encode(dict(format=version, modules=module, files=files)))
                 self.assertEqual(caller.verify_bundle(self.stage), self.helper)
-        for version in ('ui-blueprint-local-3', 'ui-blueprint-local-6', 'unknown'):
+        for version in ('ui-blueprint-local-3', 'ui-blueprint-local-10', 'unknown'):
             manifest.write_bytes(caller.encode(dict(format=version, modules='combined', files=files)))
             with self.assertRaises(caller.Refusal) as failure: caller.verify_bundle(self.stage)
             self.assertEqual(failure.exception.code, 'invalid_bundle')

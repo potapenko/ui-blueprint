@@ -24,7 +24,7 @@ import Darwin
         func owner(_ changes: [String: Int] = [:]) throws -> NativeAcquisition { try NativeAcquisition(limits(changes), deadline: deadline) }
         for (key, maximum) in profile {
             refuses { _ = try limits([key: 0]) }
-            if key.hasPrefix("image_") || key == "png_bytes" {
+            if key.hasPrefix("image_") || ["png_bytes", "ax_windows", "child_entries"].contains(key) {
                 _ = try limits([key: maximum + 1])
             } else {
                 refuses { _ = try limits([key: maximum + 1]) }

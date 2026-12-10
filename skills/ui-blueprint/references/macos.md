@@ -165,11 +165,7 @@ container can report different rectangles. Keep both identities and frame meanin
 Copy the chosen node's exact `{namespace,key}` into `inspect --ref` and use the
 [factual query recipe](analysis.md#construct-a-factual-query) for Rust `measure`.
 
-The 0.6.1 preparer requests at most 160 nodes, depth 9, 512 KiB and 1000 ms. The collector
-walks breadth-first and charges discovered handles before collecting their children.
-An exhausted node budget can therefore leave a recorded group with `children: []`
-even when the runtime has children. A partial response with 160 nodes is evidence of
-reaching that ceiling, not proof of the missing nodes' runtime existence or absence.
+The current preparer derives node, depth and child-entry allowances from its 512 KiB output budget. Older preparers requested 160 nodes and depth 9. The collector walks breadth-first and respects caller limits and the external AX deadline. An exhausted budget can leave a recorded group with no reported children.
 Check requested limits, depth, source outcome and available coverage before assigning
 a cause. Exit4 can accompany useful partial data; preserve the Observe exit immediately
 before another shell command overwrites it. Validation alone does not establish coverage.

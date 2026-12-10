@@ -25,12 +25,12 @@ struct NativeAcquisitionLimits: Codable {
     let sidecar_bytes: Int
 
     func validate() throws {
-        let pairs = [(ax_windows,32), (array_page,32), (child_entries,1280),
+        let pairs = [(array_page,32),
             (value_utf8_bytes,4096), (action_names,32), (action_name_utf8_bytes,256),
             (batch_values,8), (batch_utf8_bytes,16384), (copied_utf8_bytes,262144),
             (response_slots,65536), (response_string_utf8_bytes,1048576),
             (sidecar_bytes,16384)]
-        guard [image_width, image_height, image_pixels, image_bytes, png_bytes].allSatisfy({ $0 > 0 })
+        guard [ax_windows, child_entries, image_width, image_height, image_pixels, image_bytes, png_bytes].allSatisfy({ $0 > 0 })
         else { throw NativeAcquisitionError.limit }
         guard pairs.allSatisfy({ $0.0 > 0 && $0.0 <= $0.1 }) else { throw NativeAcquisitionError.limit }
     }

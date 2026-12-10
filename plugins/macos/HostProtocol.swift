@@ -313,8 +313,8 @@ struct NativeDescriptorIO {
               composite || (submit.channel == 2 ? fields == ["layout_bounds"] : configuration.collection != "sample"
                 ? Set(fields).isSubset(of: ["role", "accessibility_name", "description", "value", "placeholder", "enabled", "focused", "checked", "actions", "accessibility_bounds"])
                 : fields == ["role", "accessibility_name", "enabled", "accessibility_bounds"]),
-              let nodes = limits["max_elements"] as? Int, (1...160).contains(nodes),
-              let depth = limits["max_depth"] as? Int, (1...9).contains(depth)
+              let nodes = limits["max_elements"] as? Int, nodes > 0, UInt32(exactly: nodes) != nil,
+              let depth = limits["max_depth"] as? Int, depth > 0, UInt32(exactly: depth) != nil
         else { throw NativeProtocolError.request }
         if submit.channel == 2 {
             guard configuration.probe_manifest_path != nil else { throw NativeProtocolError.configuration }

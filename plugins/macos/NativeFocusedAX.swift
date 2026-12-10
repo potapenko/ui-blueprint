@@ -55,8 +55,8 @@ enum NativeFocusedAX {
               request["freshness_policy"] as? String == "current_required",
               let operation = request["operation"] as? [String:Any], operation["operation"] as? String == "observe",
               operation["channels"] as? [String] == ["external_semantics"],
-              let limits = request["limits"] as? [String:Any], let nodes = limits["max_elements"] as? Int, (1...160).contains(nodes),
-              let depth = limits["max_depth"] as? Int, (1...9).contains(depth),
+              let limits = request["limits"] as? [String:Any], let nodes = limits["max_elements"] as? Int, nodes > 0, UInt32(exactly: nodes) != nil,
+              let depth = limits["max_depth"] as? Int, depth > 0, UInt32(exactly: depth) != nil,
               let output = limits["max_output_bytes"] as? Int, output > 1,
               let duration = limits["deadline_ms"] as? Double, duration.isFinite, duration > 0
         else { throw NativeProtocolError.request }

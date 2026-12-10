@@ -1,5 +1,5 @@
 # Native input preparation
-- Node type: leaf; domain: `uib.native-first-use`; contract: `UIB.NATIVE-FIRST-USE@1`.
+- Node type: leaf; domain: `uib.native-first-use`; contract: `UIB.NATIVE-FIRST-USE@2`.
 - Authority: Active / Evolving; accepted/released baseline: none.
 - Authority source: human message `01a17cdd-a517-7221-99fd-a8cc05c830f1` in Kotlin
   chat `01a1691a-c072-7500-b304-a53377be2769`, read directly2026-10-27: use Blueprint
@@ -34,9 +34,7 @@ only to this optional preparation tool, never the core/native Observe dependency
 Connection1.0.0 and core0.1 Request remain unchanged. New UUID request/session IDs;
 Surface ax-focused-REQUEST with generation REQUEST. Source process generation is
 retained verbatim. Fields role/accessibility_name/accessibility_bounds only;
-external_semantics, design projection, current_required. Fixed existing developer
-profile:160nodes/depth9/512KiB/1000ms; attach2000ms; native acquisition profile and
-host quotas identical to the prior developer geometry caller, never enlarged.
+external_semantics, design projection, current_required. The 2026-12-10 capacity change removes the independent 160-element and 9-level restrictions from request admission. First-use uses its negotiated external-semantics byte allowance as a conservative upper bound on representable node count and chain length (each serialized node needs at least one byte). Charge each child entry and bound transient copies; caller-supplied smaller requests remain effective. Actual host output, 1000ms acquisition and 2000ms attach still apply.
 Failure stderr is a fixed code: exit2 invalid/bundle/conflict,4 unresolved/changed
 process or bundle mismatch,1 IO/helper/timeout. Failure never claims observation.
 Stored inputs are not current UI proof. Original Observe refusal/exits remain.

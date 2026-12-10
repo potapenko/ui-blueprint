@@ -19,7 +19,7 @@ HOST = dict(workers=1, worker_bytes=67108864, publication_reserve=1048576,
     completion_groups=2, control_bytes=4096, cleanup_ms=1000,
     retained_domain_bytes=67108864, retained_per_worker=15728640,
     main_stack_bytes=8388608, watchdog_stack_bytes=1048576)
-ACQUISITION = dict(ax_windows=32, array_page=32, child_entries=1280,
+ACQUISITION = dict(ax_windows=HOST["output_bytes"], array_page=32, child_entries=HOST["output_bytes"],
     value_utf8_bytes=4096, action_names=32, action_name_utf8_bytes=256,
     batch_values=8, batch_utf8_bytes=16384, copied_utf8_bytes=262144,
     response_slots=65536, response_string_utf8_bytes=1048576,
@@ -131,7 +131,8 @@ def inputs(metadata, helper):
             helper_executable=str(helper), configuration=configuration))
     request = dict(schema_version='0.1.0', artifact=dict(kind='request', data=dict(
         clock_domain='rebound_after_attach', request_id=nonce, context=context,
-        limits=dict(max_elements=160, max_depth=9, max_output_bytes=524288, deadline_ms=1000),
+        limits=dict(max_elements=HOST["output_bytes"], max_depth=HOST["output_bytes"],
+                    max_output_bytes=HOST["output_bytes"], deadline_ms=1000),
         freshness_policy='current_required', operation=dict(operation='observe',
                                                            channels=['external_semantics']))))
     return {'connection.json': encode(connection), 'request.json': encode(request)}
