@@ -3,6 +3,19 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.21.0
+
+- Remove separate 32-call, 128-target and 16-event admission ceilings from Web
+  URL-mode connection preparation. Select the one exact page while preserving
+  ambiguity refusal and original session/target correlation before and after Observe.
+- Continue charging every received message, including unsolicited events, against
+  the existing 64-KiB message and 256-KiB cumulative byte allowances before JSON
+  parsing. Events cannot satisfy pending replies. Per-call and overall deadlines,
+  outbound bytes, selector rules and legacy exact-ID behavior remain unchanged.
+- Verify 33 calls, 17 events and unique selection among 141 targets with negative
+  offline cases; the owner also qualified a 160-element live fixture. The 2-MiB
+  canonical URL output profile and other host/transport limits remain separate.
+
 ## 0.20.0
 
 - Remove fixed source/native node-count, depth and produced-artifact ceilings
