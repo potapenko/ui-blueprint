@@ -105,7 +105,7 @@ remain separate. Existing SwiftUI, Web, Compose, core and release scope are prot
 | C04 source-selected parent/popover candidate | [SWIFTUI-CAPTURE-PAIR@1](product/swiftui-capture-pair.md) | Approved offline implementation; donor unchanged, no capture/admission |
 | External SwiftUI debug-layout candidate | [SWIFTUI-DEBUG-CAPTURE@14](product/swiftui-debug-capture.md) | Product admission withdrawn after real Settings failure; retained owner recovery |
 | Independent lossless native PNG | [NATIVE-CAPTURE@2](product/native-capture.md) | Explicit exact process/window capture; donor code unchanged |
-| Explicit GPUI runtime geometry | [GPUI-PROBE@3](product/gpui-probe.md) | Registered window root, dynamic marked occurrences and explicit subtree; no client implementation |
+| Explicit GPUI runtime geometry | [GPUI-PROBE@4](product/gpui-probe.md) | Registered window root, dynamic marked occurrences and explicit subtree; no client implementation |
 | Explicit real-app SwiftUI geometry | [SWIFTUI-PROBE@4](product/swiftui-probe.md) | Debug producer, mounted subtree and explicit subset, real app proof required |
 | Ordinary SwiftUI Search with localhost | [NORMAL-SEARCH@1](product/swiftui-normal-search.md) | Real API/media, normal workspace geometry and same-session resize; no artificial error scenario |
 | Useful window-root geometry and coverage | [WINDOW-PROBE@1](product/window-probe.md) | Direct 2026-11-14 completion command; mounted marked descendants and explicit surface gaps |

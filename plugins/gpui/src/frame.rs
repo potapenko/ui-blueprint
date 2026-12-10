@@ -128,8 +128,8 @@ impl State {
             return;
         }
         self.frame += 1;
-        self.previous = std::mem::take(&mut self.current);
-        self.current = Vec::with_capacity(self.previous.len().min(256));
+        std::mem::swap(&mut self.current, &mut self.previous);
+        self.current.clear();
         self.stack.clear();
         self.frame_error = None;
         self.in_frame = true;
@@ -139,10 +139,6 @@ impl State {
     pub fn add(&mut self, record: Mounted, bounds: Bounds<Pixels>) -> Option<usize> {
         if !self.in_frame {
             self.frame_error = Some(Error::InvalidScope);
-            return None;
-        }
-        if self.current.len() == 256 {
-            self.frame_error = Some(Error::Limit);
             return None;
         }
         if self
@@ -178,12 +174,6 @@ impl State {
             .map(f32::from);
             if values.iter().any(|v| !v.is_finite()) || values[2] < 0. || values[3] < 0. {
                 self.frame_error = Some(Error::InvalidGeometry);
-            } else if self
-                .pending
-                .as_ref()
-                .is_some_and(|p| p.samples.len() >= 256)
-            {
-                self.frame_error = Some(Error::Limit);
             } else if let Some(pending) = &mut self.pending {
                 pending.samples.push(Sample {
                     id: record.id.clone(),
@@ -216,9 +206,6 @@ impl State {
             })
             .cloned()
             .collect();
-        if self.current.len() + missing.len() > 256 {
-            self.frame_error = Some(Error::Limit);
-        }
         // A request admitted after paint belongs to the next layout pass. The
         // preceding frame's retirement must not consume its empty sample set.
         if self
@@ -265,12 +252,7 @@ impl State {
         self.current.retain(Mounted::alive);
         // Keep only live metadata when an ordinary cached draw skipped callbacks.
         // Geometry from these records is NEVER copied into a new capture.
-        if self.current.len() + missing.len() <= 256 {
-            self.current.extend(missing);
-        } else {
-            self.current.clear();
-            self.frame_error = Some(Error::Limit);
-        }
+        self.current.extend(missing);
         self.previous.clear();
     }
     fn capture_error(&self, pending: &Pending, missing: &[Mounted]) -> Option<Error> {

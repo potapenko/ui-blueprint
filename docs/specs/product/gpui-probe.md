@@ -1,6 +1,6 @@
 # Explicit GPUI layout probe
 
-- Node type: leaf; domain: `uib.gpui-probe`; contract: `UIB.GPUI-PROBE@3`.
+- Node type: leaf; domain: `uib.gpui-probe`; contract: `UIB.GPUI-PROBE@4`.
 - Authority: Active; stability: Evolving; bounded native root-mode qualification recorded in the package recipe.
 - Authority source: original approval message01a1db4b-9e3c-72e3-9f40-7babe4604262
   and parallel execution01a1db4c-a361-7683-9804-0461d38e25fb; direct root/default
@@ -85,9 +85,7 @@ frame. Only public identity, geometry, scale and fixed diagnostics are serialize
 
 ## GPUI.LIMITS — Local lifecycle
 
-At most256 live/selected occurrences, ASCII public IDs1–64 bytes, bounded ancestry,
-one pending request per session, deadline1–10000ms, output cap1–1048576 bytes.
-No silent truncation or limit expansion. Nonfinite/negative geometry, malformed
+The 2026-12-10 user capacity change admits all current marked occurrences and their actual native paths. Public IDs remain ASCII1–64 bytes. One pending request per session, with positive caller-supplied duration and byte budgets. Preserve cached-paint lifetime, root identity, scope and source ordering. Nonfinite/negative geometry, malformed
 scope and ambiguity refuse. App owns private transport/system-temp output.
 Release collection is disabled; closing a session retires only its own resources.
 

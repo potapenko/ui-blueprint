@@ -63,10 +63,10 @@ impl Configuration {
         for value in [&self.app, &self.build, &self.run, &self.scope] {
             validate_id(value)?;
         }
-        if self.markers.is_empty() || self.markers.len() > 256 {
+        if self.markers.is_empty() {
             return Err(Error::Limit);
         }
-        if self.required.len() > 255 || (!self.window_root && !self.required.is_empty()) {
+        if !self.window_root && !self.required.is_empty() {
             return Err(Error::Limit);
         }
         for (ix, id) in self.required.iter().enumerate() {
@@ -154,12 +154,8 @@ impl Request {
             return Err(Error::InvalidScope);
         }
         if (!self.root_request && self.selected.is_empty())
-            || self.selected.len() > 256
             || self.max_bytes == 0
-            || self.max_bytes > 1_048_576
-            || self.deadline < Duration::from_millis(1)
-            || self.deadline > Duration::from_secs(10)
-            || self.expected_mounts.len() > 256
+            || self.deadline.is_zero()
         {
             return Err(Error::Limit);
         }

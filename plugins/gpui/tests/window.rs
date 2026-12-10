@@ -110,7 +110,7 @@ fn capture(
         .update_window(handle, |_, window, cx| {
             let session = Session::for_window(window, cx)?;
             let mut request =
-                Request::capture("capture", "fixture", Duration::from_secs(2), 1_048_576);
+                Request::capture("capture", "fixture", Duration::from_secs(12), 4_194_304);
             if let Some(id) = component {
                 request = request.component(id);
             }
@@ -126,7 +126,7 @@ fn capture(
         let captured = session.take(window).ok_or(Error::IncompleteScope)??;
         let bytes = captured.to_json(&session, window)?;
         assert!(!String::from_utf8_lossy(&bytes).contains("private-item"));
-        let document = Document::from_json(&bytes, 1_048_576).unwrap();
+        let document = Document::from_json(&bytes, 4_194_304).unwrap();
         let Artifact::Snapshot(snapshot) = document.artifact else {
             panic!("Snapshot")
         };
@@ -258,7 +258,7 @@ fn window_identity_required_anchors_limits_and_bounded_churn(cx: &mut TestAppCon
 }
 
 #[gpui_kit::test]
-fn repeated_dynamic_rows_retire_and_overflow_never_publishes(cx: &mut TestAppContext) {
+fn repeated_dynamic_rows_retire_and_large_windows_publish(cx: &mut TestAppContext) {
     let (handle, view) = setup(cx);
     for generation in 0..140 {
         cx.update(|cx| {
@@ -276,7 +276,7 @@ fn repeated_dynamic_rows_retire_and_overflow_never_publishes(cx: &mut TestAppCon
             cx.notify();
         })
     });
-    assert_eq!(capture(cx, handle, None).unwrap_err(), Error::Limit);
+    assert_eq!(capture(cx, handle, None).unwrap().nodes.len(), 263);
     cx.update(|cx| {
         view.update(cx, |v, cx| {
             v.rows = vec![800];

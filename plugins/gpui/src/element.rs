@@ -175,7 +175,7 @@ impl<E: Element> Element for ProbeElement<E> {
                 active: false,
             };
         }
-        let Some(id) = id.filter(|id| id.len() <= 256) else {
+        let Some(id) = id else {
             self.session.0.borrow_mut().frame_error = Some(Error::InvalidIdentity);
             return PaintState {
                 inner: self
@@ -214,17 +214,6 @@ impl<E: Element> Element for ProbeElement<E> {
         };
         if self.legacy_root {
             self.session.begin(window);
-        }
-        if self.session.0.borrow().current.len() >= 256 {
-            self.session.0.borrow_mut().frame_error = Some(Error::Limit);
-            return PaintState {
-                inner: self
-                    .inner
-                    .prepaint(Some(id), inspector, bounds, layout, window, cx),
-                _root: root,
-                _occurrence: None,
-                active: true,
-            };
         }
         let weak = Rc::downgrade(&self.session.0);
         let public_id = self.id.clone();
