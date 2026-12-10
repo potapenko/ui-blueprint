@@ -19,10 +19,10 @@ URL + selected component, no manual JSON or runtime IDs:
 --url         Exact existing http(s) URL; query and SPA fragment participate.
               Multiple matching pages refuse; this never navigates a page.
 --component   One compound selector: optional tag/*, #id, .class, [attr],
-              [attr="value"], optionally terminal :nth-of-type(N), N=1..2048.
+              [attr="value"], optionally terminal :nth-of-type(N), positive decimal safe integer N.
               No leading zeros, An+B, other pseudos, combinators, lists or escapes.
               Unique root-document light-DOM match only; no frame/shadow descent.
---max-visited-nodes  Optional lower selection bound, 1..2048 (default 2048).
+--max-visited-nodes  Optional caller visit budget (positive decimal safe integer).
 --cli / --worker     Optional matching absolute binaries (defaults: siblings).
 --json        URL mode only: original observed ChannelResponse bytes on stdout,
               after identity and cleanup checks; safe diagnostics on stderr.
@@ -147,13 +147,13 @@ function parseFirstUse(argv){
     ||!/^\/devtools\/browser\/[A-Za-z0-9_-]{1,256}$/.test(connection.pathname))throw failure('invalid_connection',2);
   const url=normalizePageUrl(args['--url']),selector=args['--component'];
   // Native matches sees only the compound. Ordinal work belongs to the bounded walk.
-  const compound=/^((?:[A-Za-z][A-Za-z0-9_-]*|\*)?(?:(?:[#.][A-Za-z_][A-Za-z0-9_-]*)|(?:\[[A-Za-z_][A-Za-z0-9_-]*(?:=(?:"[^"\\\]\r\n]*"|'[^'\\\]\r\n]*'|[A-Za-z0-9_-]+))?\]))*)(?::nth-of-type\(([1-9][0-9]{0,3})\))?$/;
+  const compound=/^((?:[A-Za-z][A-Za-z0-9_-]*|\*)?(?:(?:[#.][A-Za-z_][A-Za-z0-9_-]*)|(?:\[[A-Za-z_][A-Za-z0-9_-]*(?:=(?:"[^"\\\]\r\n]*"|'[^'\\\]\r\n]*'|[A-Za-z0-9_-]+))?\]))*)(?::nth-of-type\(([1-9][0-9]*)\))?$/;
   if(typeof selector!=='string'||!selector||Buffer.byteLength(selector)>512||/[\x00-\x1f\x7f]/.test(selector))throw failure('unsupported_selector',2);
   const match=compound.exec(selector);
-  if(!match||!match[1]||(match[2]&&Number(match[2])>2048))throw failure('unsupported_selector',2);
-  const cap=args['--max-visited-nodes']??'2048';
-  if(!/^[1-9][0-9]*$/.test(cap)||Number(cap)>2048)throw failure('invalid_selection_limit',2);
-  return {connection:connection.href,url,selector,compoundSelector:match[1],nthOfType:match[2]?Number(match[2]):null,maxVisited:Number(cap),json:args['--json']===true,
+  if(!match||!match[1]||(match[2]&&!Number.isSafeInteger(Number(match[2]))))throw failure('unsupported_selector',2);
+  const cap=args['--max-visited-nodes'];
+  if(cap!==undefined&&(!/^[1-9][0-9]*$/.test(cap)||!Number.isSafeInteger(Number(cap))))throw failure('invalid_selection_limit',2);
+  return {connection:connection.href,url,selector,compoundSelector:match[1],nthOfType:match[2]?Number(match[2]):null,maxVisited:cap===undefined?null:Number(cap),json:args['--json']===true,
     cli:args['--cli']??path.join(__dirname,'uiblueprint'),worker:args['--worker']??path.join(__dirname,'session-worker')};
 }
 
@@ -215,10 +215,10 @@ function selectComponent(options){
   if(expected!==document)return {status:'stale'};
   const end=performance.now()+options.remainingMs;
   const counts=options.nthOfType?new WeakMap():null;
-  let node=expected,depth=0,visited=0,found=null;
+  let node=expected,visited=0,found=null;
   while(node){
     if(performance.now()>=end)return {status:'timeout'};
-    if(visited>=options.maxVisited)return {status:'incomplete'};
+    if(options.maxVisited!=null&&visited>=options.maxVisited)return {status:'incomplete'};
     visited++;
     if(node instanceof Element){
       let ordinal=null;
@@ -236,10 +236,10 @@ function selectComponent(options){
       }
     }
     const child=node.firstChild;
-    if(child){if(depth>=64)return {status:'incomplete'};node=child;depth++;continue;}
+    if(child){node=child;continue;}
     while(node!==expected&&!node.nextSibling){
       if(performance.now()>=end)return {status:'timeout'};
-      node=node.parentNode;depth--;
+      node=node.parentNode;
     }
     if(node===expected)break;
     node=node.nextSibling;

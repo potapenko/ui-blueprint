@@ -70,7 +70,7 @@ Component is one compound CSS selector: optional tag or *, plus #id, .class,
 [attribute] or [attribute="value"] terms. Examples: `#picker`, `input.search`,
 `[role="dialog"][aria-label="Director"]`. Simple ASCII identifiers and quoted
 Unicode attribute values are supported, including literal colons in quotes.
-One terminal `:nth-of-type(N)` is supported: canonical integer1..2048, no leading
+One terminal `:nth-of-type(N)` is supported: positive decimal safe integer, no leading
 zeros, signs, whitespace, arithmetic or keywords. Examples: `ul:nth-of-type(6)`
 and `ul:nth-of-type(3)`. It counts same-type element siblings within their parent,
 including siblings that do not match the rest of the compound; text/comments do
@@ -176,9 +176,8 @@ page code or change DOM, focus or scroll. Initial-ID selection is unchanged.
 Initial browser handshake:60s; preparation/revalidation:75s overall after handshake,
 including worker attach up to60s. Allow at least180s for the full caller command.
 Per CDP call:2s,32 calls,128 targets,64KiB per text reply,
-256KiB total per connection and16 events. Both selection walks have at most2048
-visited nodes, depth64 and1s each. --max-visited-nodes may lower (not raise) the2048
-limit. Browser/WebSocket internals are opaque tooling costs, not an RSS guarantee.
+256KiB total per connection and16 events. Both global selection walks have a 1s deadline. They have no implicit visit or depth ceiling.
+An explicit --max-visited-nodes sets the caller’s visit budget for each pass. Browser/WebSocket internals are opaque tooling costs, not an RSS guarantee.
 URL-mode collection uses32 output nodes/depth8/128KiB/1000ms, collector32 nodes/109
 methods/256 visits and unchanged host/transport bounds. Layout, hit and visible fields are all
 retained. The component budget follows measured full replies above64KiB and serial

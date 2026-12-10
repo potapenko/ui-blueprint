@@ -8,7 +8,7 @@
   diagnostic chat. The accepted scope is browser-CDP compatibility, connection
   permission handling, skill/bundle update and real component measurements.
 - Read when: URL/component first use through a browser DevTools connection.
-- Requires: [WEB-FIRST-USE@7](web-first-use.md), [CLI@21](cli.md).
+- Requires: [WEB-FIRST-USE@8](web-first-use.md), [CLI@21](cli.md).
 - Precedence: replaces only WEB-FIRST-USE.BINDING's direct page socket and its
   connection-wait bounds; all collection, identity, privacy and output rules remain.
 

@@ -1,5 +1,5 @@
 # Web URL and selected-component first use
-- Node type: leaf; domain: `uib.web.first-use`; contract: `UIB.WEB-FIRST-USE@7`.
+- Node type: leaf; domain: `uib.web.first-use`; contract: `UIB.WEB-FIRST-USE@8`.
 - Authority: Active; Stability: Evolving; accepted/released: none.
 - Authority source: explicit URL+component request and USE-WEB-BOOTSTRAP1; USE-WEB-DIRECTOR2 authorizes safe diagnostics. @2 added typed diagnostics; @3 selects the measured component profile under USE-WEB-DIRECTOR2, before code. @4 adds root-selected exact canonical stdout under USE-WEB-EXPORT1. @5 adds only terminal integer nth-of-type under root-approved USE-WEB-ADDRESS2 and supplied whole-list source examples. @6 root-approved USE-WEB-SCOPE2 changes only URL collector.max_nodes16→32 for a supplied24-element whole chooser; source counts are not runtime proof. @7 root-approved USE-WEB-SCOPE3 explicitly grants109 URL collector methods alongside32 nodes; prior@6 failed preflight and was not shipped.
 - Read when: shipped Web helper URL/component preparation and external Observe/geometry.
@@ -7,6 +7,7 @@
 - Requires: [Observe diagnostics@3](cli-observe-diagnostics.md), [CLI OBSERVE](cli.md), [BOUNDARIES@1](boundaries.md), [IDENTITY@1](identity.md), [MODEL@1](model.md), [EXCHANGE@2](exchange.md), [PRIVACY@1](privacy.md), [LIFECYCLE@1](lifecycle.md), [PROJECTIONS@1](projections.md), [GEOMETRY@2](geometry.md), [D02@2](../development/decisions/d02-boundaries.md), [D05@4](../development/decisions/d05-limits.md), [D07@5](../development/decisions/d07-reuse.md).
 - Conditional requires: [CLI-EXPORT@3 INPUT/BOUNDS](cli-export.md) and its drawing closure when consuming machine output for export.
 - Current connection override: [WEB-BROWSER-SESSION@1](web-browser-session.md) for URL-mode browser sessions and permission waits; legacy exact-ID and collection limits remain.
+- @8 selection delta: on 2026-12-10 the user requested removal of built-in limits after the verified 0.16.1 large-document refusal. Remove default visit, depth and sibling ordinal ceilings on both URL selection passes. Retain explicit caller budgets, global ambiguity, identity, privacy, deadlines and original Rust output in this first revision.
 ## UIB.WEB-FIRST-USE.INPUT
 Shipped Node24+ web-geometry.cjs adds this mode; the existing full exact-ID invocation
 remains compatible. No Rust CLI command, wire/schema, dependency or collector change.
@@ -32,7 +33,7 @@ Only page targets qualify; zero exact matches→target_unresolved, multiple→am
 
 SELECTOR is explicit data, at most512 UTF-8 bytes: one compound CSS selector consisting
 of optional type or *, followed by #id, .class and/or [attribute] / [attribute="value"]
-terms, optionally ONE terminal :nth-of-type(N), canonical decimal integer1..2048. No leading zero/sign/space, An+B, keywords, repeated/nonterminal suffix, other pseudo classes/elements, escapes, combinators, selector lists, :has, script or guessed labels.
+terms, optionally ONE terminal :nth-of-type(N), canonical positive decimal integer exactly representable as a JavaScript safe integer. No leading zero/sign/space, An+B, keywords, repeated/nonterminal suffix, other pseudo classes/elements, escapes, combinators, selector lists, :has, script or guessed labels.
 Simple ASCII CSS identifiers; quoted Unicode attribute values and literal colons remain data. Base compound must be nonempty. N counts same expanded element name (namespace URI/local name) siblings within its own parent, never globally or only among compound matches; text/comments do not count.
 Unsupported syntax refuses explicitly; never silently broaden or choose the first match.
 Scope is the selected page's ROOT DOCUMENT light DOM only. Do not enter frame/shadow/
@@ -46,8 +47,8 @@ loopback DevTools origin and verify Target.getTargetInfo again on the actual pag
 Obtain actual root frame/loader and document backend IDs via Page.getFrameTree and
 DOM.getDocument(depth0,piercefalse). No source key is manufactured from URL/selector.
 Caller session/generation nonces remain observation-scoped bookkeeping only.
-Use a named isolated read-only world and an owned object group. Traverse light DOM under
-explicit node/depth/time bounds; native Element.matches receives only the compound part as JSON data. The parsed ordinal is checked with per-parent namespace/local-name counts during that SAME walk, with no previousSibling/whole-parent scan, fullgraph query or native nth matching. Exactly one match must be proved after the
+Use a named isolated read-only world and an owned object group. Traverse light DOM iteratively under
+the selection deadline and any explicit visit budget; native Element.matches receives only the compound part as JSON data. The parsed ordinal is checked with per-parent namespace/local-name counts during that SAME walk, with no previousSibling/whole-parent scan, fullgraph query or native nth matching. Exactly one match must be proved after the
 complete bounded traversal; one found before exhaustion is NOT unique. No full DOM dump,
 querySelectorAll-then-truncate or browser-side geometry calculation.
 Retain original document/root/parent objects and obtain its real backend ID. Recheck
@@ -66,9 +67,7 @@ Bootstrap has a10s overall deadline including its Observe bracket,2s max per CDP
 32 calls,128 enumerated targets,64KiB per text reply/256KiB total per connection, and
 at most16 unsolicited events. Check byte bounds before JSON parse. Native WebSocket/
 browser allocations are opaque tooling/SDK costs, not a Rust allocator or browser RSS cap.
-Selection and final uniqueness walk each allow at most2048 visited DOM nodes, depth64
-and1000ms, within the overall deadline; no automatic retries or quota increases.
-An explicit --max-visited-nodes may lower this bound only (positive, <=2048). Ordinal bookkeeping has at most one type-counter increment per visited Element; parent, namespace and type-counter entries are each bounded by visited count; all nodes, including text/comments, still consume traversal quota. Multiple parents can produce ambiguity; an early match never bypasses exhaustion.
+Each global uniqueness walk runs to completion, a proved refusal, its 1000ms deadline, or an explicitly supplied --max-visited-nodes budget (positive decimal safe integer). There is no default visit or depth ceiling. Ordinal bookkeeping has at most one type-counter increment per visited Element; parent, namespace and type-counter entries are each bounded by visited count; all nodes, including text/comments, still consume traversal quota. Multiple parents can produce ambiguity; an early match never bypasses exhaustion. Qualify large, deep and late-duplicate documents for IDs and classes, caller-limited visits and remounts after Observe.
 URL mode requests32 output nodes/depth8/128KiB/1000ms, collector32 nodes/109 methods/256 visits; the three layout/hit/visible fields and all transport/host caps stay unchanged. Legacy exact-ID remains collector16/methods100/64KiB/250ms.
 Basis: unchanged14-node widget encodes69125bytes;16-node all-field observation spans258.74ms, typed250ms parent timeout, then complete78900bytes within the proposed bounds. Serialized per-node IntersectionObserver waits explain cost; this is a caller workload, not changed D06 gates.
 USE-WEB-SCOPE3 aligns URL nodes32 with explicit methods109, the unchanged rooted preflight3×32+13. Existing u32/positive/checked-work limits admit109; method counters/preflight stay unchanged. Every other numeric bound stays. Static chooser24 Elements includes STYLE, source depth3; saved selection_incomplete/visited25 alone is not a node total or timeout cause. No fields/nodes are pruned, guards weakened or requests retried. The finite component allowance is not a latency/completeness promise; oversized/unstable sources still refuse.

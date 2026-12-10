@@ -21,7 +21,7 @@ node "$UIB_BUNDLE/web-geometry.cjs" --help
   component. These are examples, not targets to assume exist.
 
 The helper supports root-document light DOM only. A compound selector may end with
-one `:nth-of-type(N)`, where N is a canonical integer from 1 to 2048; it counts
+one `:nth-of-type(N)`, where N is a positive decimal safe integer; it counts
 same-type siblings within their parent. No other pseudo-selectors, combinators,
 lists, escapes, frames, template/slot traversal or authored shadow hosts.
 Do not add IDs to the app to make a selector work. Missing connection/selection is
@@ -88,8 +88,8 @@ do not infer labels from selectors or promise text inventory from these fields.
 ## Limits and failures
 
 The caller is deliberately bounded: URL-mode collection requests 32 output nodes,
-depth 8, 128 KiB and 1000 ms, with a 32-node / 109-method collector cap. Selection walks allow
-2048 visits/depth 64. `--max-visited-nodes` can lower, not raise, the visit limit.
+depth 8, 128 KiB and 1000 ms, with a 32-node / 109-method collector cap. Both selection passes walk the root document to establish uniqueness within their time budget.
+Pass `--max-visited-nodes N` to set an explicit visit budget. No visit or depth cap applies by default.
 Large components can remain partial or refuse. Do not automatically retry or enlarge
 limits; a newly selected smaller scope must still answer the user's authorized task.
 

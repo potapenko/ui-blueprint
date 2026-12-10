@@ -29,23 +29,24 @@ async function offline(){
   }
   for(const bad of [Buffer.from('observe_incomplete\n'),Buffer.from('x'.repeat(4097)),Buffer.from(JSON.stringify(good).replace('"exit_code":0','"exit_code":0,"exit_code":0')+'\n')])assert.throws(()=>helper.parseObserveDiagnostic(bad,0),e=>e.code==='observe_diagnostic_invalid');
   assert.throws(()=>helper.parseObserveDiagnostic(encode(good),4),e=>e.code==='observe_diagnostic_invalid');
-  const parsed=helper.parseFirstUse(args());assert.equal(parsed.selector,'#f01');assert.equal(parsed.maxVisited,2048);assert.equal(parsed.json,false);
+  const parsed=helper.parseFirstUse(args());assert.equal(parsed.selector,'#f01');assert.equal(parsed.maxVisited,null);assert.equal(parsed.json,false);
   assert.equal(helper.parseFirstUse([...args(),'--json']).json,true);
   assert.equal(helper.parseFirstUse(['--json',...args()]).json,true);
   for(const extra of [['--json','--json'],['--json','true'],['--endpoint','ws://127.0.0.1:9222/devtools/page/x','--json']])
     assert.throws(()=>helper.parseFirstUse([...args(),...extra]),e=>e.code==='invalid_arguments');
   for(const selector of ['div.card','[role="dialog"][aria-label="Режиссёр"]','*','#f01','.card[data-testid="x"]'])assert.equal(helper.parseFirstUse(args(selector)).selector,selector);
-  for(const selector of ['ul:nth-of-type(1)','UL:nth-of-type(2048)','*.list:nth-of-type(6)','[data-x="слово:nth-of-type(3)"]:nth-of-type(2)',"[x='a:b']"]){
+  for(const selector of ['ul:nth-of-type(1)','UL:nth-of-type(2048)','ul:nth-of-type(2049)','ul:nth-of-type(99999)','*.list:nth-of-type(6)','[data-x="слово:nth-of-type(3)"]:nth-of-type(2)',"[x='a:b']"]){
     const p=helper.parseFirstUse(args(selector));assert.equal(p.selector,selector);
     assert(!p.compoundSelector.endsWith(':nth-of-type(2)'));assert(p.nthOfType===null||p.nthOfType>=1);
   }
-  for(const selector of ['ul:nth-of-type(0)','ul:nth-of-type(01)','ul:nth-of-type(+1)','ul:nth-of-type(-1)','ul:nth-of-type(1.0)','ul:nth-of-type(odd)','ul:nth-of-type(2n+1)','ul:nth-of-type(2049)','ul:nth-of-type(99999)','ul:nth-of-type( 1)','ul:nth-of-type(1 )',':nth-of-type(1)','ul:nth-of-type(1).x','ul:nth-of-type(1):nth-of-type(2)','ul:nth-child(1)','ul:NTH-OF-TYPE(1)','ul:nth-of-type(1) > li','ul:nth-of-type(1),li','ul:nth-of-type(1)garbage'])assert.throws(()=>helper.parseFirstUse(args(selector)),e=>e.code==='unsupported_selector');
+  for(const selector of ['ul:nth-of-type(0)','ul:nth-of-type(01)','ul:nth-of-type(+1)','ul:nth-of-type(-1)','ul:nth-of-type(1.0)','ul:nth-of-type(odd)','ul:nth-of-type(2n+1)','ul:nth-of-type(9007199254740992)','ul:nth-of-type( 1)','ul:nth-of-type(1 )',':nth-of-type(1)','ul:nth-of-type(1).x','ul:nth-of-type(1):nth-of-type(2)','ul:nth-child(1)','ul:NTH-OF-TYPE(1)','ul:nth-of-type(1) > li','ul:nth-of-type(1),li','ul:nth-of-type(1)garbage'])assert.throws(()=>helper.parseFirstUse(args(selector)),e=>e.code==='unsupported_selector');
   const exact512='[x="'+'я'.repeat(253)+'"]';assert.equal(Buffer.byteLength(exact512),512);assert.equal(helper.parseFirstUse(args(exact512)).compoundSelector,exact512);
   assert.throws(()=>helper.parseFirstUse(args(exact512.replace('я','яя'))),e=>e.code==='unsupported_selector');
   for(const selector of ['div > input','div input','.a,.b',':has(input)',':first-child','[foo:bar]','#a\\:b','[data-x="oops]',''])assert.throws(()=>helper.parseFirstUse(args(selector)),e=>['unsupported_selector','invalid_arguments'].includes(e.code));
   for(const input of [[],['--url',url,'--component','#f01']])assert.throws(()=>helper.parseFirstUse(input),e=>e.code==='connection_required');
   for(const ws of ['wss://127.0.0.1:9222/devtools/browser/a','ws://localhost:9222/devtools/browser/a','ws://127.0.0.1:9222/devtools/page/a','ws://u:p@127.0.0.1:9222/devtools/browser/a','ws://127.0.0.1:9222/devtools/browser/a?q=x'])assert.throws(()=>helper.parseFirstUse(['--connection',ws,'--url',url,'--component','#f01']),e=>e.code==='invalid_connection');
-  for(const cap of ['0','2049','-1','NaN'])assert.throws(()=>helper.parseFirstUse([...args(),'--max-visited-nodes',cap]),e=>e.code==='invalid_selection_limit');
+  assert.equal(helper.parseFirstUse([...args(),'--max-visited-nodes','2049']).maxVisited,2049);
+  for(const cap of ['0','9007199254740992','-1','NaN'])assert.throws(()=>helper.parseFirstUse([...args(),'--max-visited-nodes',cap]),e=>e.code==='invalid_selection_limit');
   assert.throws(()=>helper.parseFirstUse([...args(),'--url',url]),e=>e.code==='invalid_arguments');
   assert.throws(()=>helper.parseFirstUse([...args(),'--cli','/only-one']),e=>e.code==='matching_executables_required');
   assert.throws(()=>helper.normalizePageUrl('http://u:p@localhost/'),e=>e.code==='invalid_page_url');
@@ -91,6 +92,24 @@ async function offline(){
       if(mutation==='reparent'){children(parent,first);children(other,list('#new'),second);}
       assert.notEqual(helper.selectComponent.call(held,nth).status,'selected',mutation);
       second.isConnected=true;
+    }
+    // The second match can be beyond both former ceilings. Use the same
+    // global search for selection and post-Observe validation.
+    for(const selector of ['#large','.large']){
+      const target=new Element(selector),branch=new Element('#branch');
+      const siblings=Array.from({length:2100},()=>new Element('#filler'));
+      children(document,target,branch);
+      children(branch,...siblings);
+      let tip=siblings.at(-1);
+      for(let i=0;i<70;i++){const next=new Element('#level');children(tip,next);tip=next;}
+      const unlimited={selector,maxVisited:null,remainingMs:1000};
+      const held=helper.selectComponent.call(document,unlimited);
+      assert.equal(held.root,target);
+      assert.equal(helper.selectComponent.call(held,unlimited).status,'selected');
+      assert.equal(helper.selectComponent.call(document,{...unlimited,maxVisited:2048}).status,'incomplete');
+      children(tip,new Element(selector));
+      assert.equal(helper.selectComponent.call(document,unlimited).status,'ambiguous');
+      assert.equal(helper.selectComponent.call(held,unlimited).status,'ambiguous');
     }
     children(document,a,b);
     const replacement=new Element('#one');children(document,replacement,b);a.isConnected=false;
@@ -155,7 +174,7 @@ async function offline(){
   try{
     await fs.writeFile(delayed,'#!/usr/bin/env node\nsetTimeout(()=>{},2000);\n',{mode:0o700});
     await fs.writeFile(guard,"const no=()=>{throw new Error('UNEXPECTED_EFFECT_CANARY')};global.WebSocket=class{constructor(){no()}};require('node:child_process').spawn=no;for(const n of ['stat','access','mkdtemp','open'])require('node:fs/promises')[n]=no;\n",{mode:0o600});
-    for(const selector of ['ul:nth-of-type(0)','ul:nth-of-type(2049)','ul:nth-of-type(2n+1)','ul:nth-of-type(2) > li']){
+    for(const selector of ['ul:nth-of-type(0)','ul:nth-of-type(9007199254740992)','ul:nth-of-type(2n+1)','ul:nth-of-type(2) > li']){
       let refused=false;
       try{execFileSync(process.execPath,['--require',guard,path.join(__dirname,'geometry.cjs'),...args(selector)],{timeout:2000,stdio:['ignore','pipe','pipe']});}
       catch(e){assert.equal(e.status,2);assert.equal(e.stdout.length,0);assert.equal(e.stderr.toString(),'unsupported_selector\n');refused=true;}
