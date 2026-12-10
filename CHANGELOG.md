@@ -3,6 +3,31 @@
 The version covers the complete UI Blueprint distribution: CLI, collectors,
 helpers and agent skill. Versions of recorded data formats are independent.
 
+## 0.18.0
+
+- Size Web URL/component Rust Observe limits from the held light-DOM subtree:
+  actual element count, traversal visits, relative depth and collector methods.
+  Use the remaining operation time and existing host byte allowances, allowing
+  larger/deeper panels beyond the former fixed 32-node/128-KiB request profile.
+  Preserve global uniqueness, remount refusal, original canonical output bytes,
+  and historical exact-ID input behavior.
+- Let the Compose marker collector and Rust importer honor positive caller
+  budgets beyond 256 markers, 128 ancestry hops, 1 MiB and 10 seconds. Preserve
+  cycle detection, duplicate/stale identity checks, privacy and explicit limits.
+- Preserve all session-scoped SwiftUI marker occurrences. Remove the 256-marker
+  configuration/capture ceiling; omitted capture time/output budgets no longer
+  impose the old defaults. Existing positive Int budgets remain binding, and
+  cancellation, detach, malformed hierarchy and stale mounts still refuse.
+- Let the GPUI marker SDK collect current marked occurrences and native paths
+  beyond the former fixed ceilings while honoring positive caller duration and
+  output budgets. Preserve cached-frame retirement, exact window/mount identity,
+  selected scope and canonical geometry output.
+- This release does not remove remaining host, transport, bootstrap or full
+  SwiftUI runtime-probe limits. Marker SDK changes require updating the matching
+  source and rebuilding the consuming diagnostic app; CLI-only updates do not
+  update its producer. Web fixture and SDK regression evidence do not claim
+  acceptance of every consuming application's interface.
+
 ## 0.17.0
 
 - Remove the implicit 2,048-node visit ceiling and depth-64 ceiling from both
