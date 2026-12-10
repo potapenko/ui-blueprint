@@ -175,8 +175,7 @@ page code or change DOM, focus or scroll. Initial-ID selection is unchanged.
 
 Initial browser handshake:60s; preparation/revalidation:75s overall after handshake,
 including worker attach up to60s. Allow at least180s for the full caller command.
-Per CDP call:2s,32 calls,128 targets,64KiB per text reply,
-256KiB total per connection and16 events. Both global selection walks have a 1s deadline. They have no implicit visit or depth ceiling.
+Each CDP call has a two-second deadline. All received messages, including unsolicited events, count toward the 64 KiB per reply and 256 KiB per connection allowances. Both global selection walks have a 1s deadline. They have no implicit visit or depth ceiling.
 An explicit --max-visited-nodes sets the caller’s visit budget for each pass. Browser/WebSocket internals are opaque tooling costs, not an RSS guarantee.
 URL mode counts Elements, all DOM nodes and relative depth under the held component
 before Observe. The Rust request uses these counts, reserves the geometry method

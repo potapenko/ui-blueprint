@@ -1,5 +1,5 @@
 # Web URL and selected-component first use
-- Node type: leaf; domain: `uib.web.first-use`; contract: `UIB.WEB-FIRST-USE@10`.
+- Node type: leaf; domain: `uib.web.first-use`; contract: `UIB.WEB-FIRST-USE@11`.
 - Authority: Active; Stability: Evolving; accepted/released: none.
 - Authority source: explicit URL+component request and USE-WEB-BOOTSTRAP1; USE-WEB-DIRECTOR2 authorizes safe diagnostics. @2 added typed diagnostics; @3 selects the measured component profile under USE-WEB-DIRECTOR2, before code. @4 adds root-selected exact canonical stdout under USE-WEB-EXPORT1. @5 adds only terminal integer nth-of-type under root-approved USE-WEB-ADDRESS2 and supplied whole-list source examples. @6 root-approved USE-WEB-SCOPE2 changes only URL collector.max_nodes16→32 for a supplied24-element whole chooser; source counts are not runtime proof. @7 root-approved USE-WEB-SCOPE3 explicitly grants109 URL collector methods alongside32 nodes; prior@6 failed preflight and was not shipped.
 - Read when: shipped Web helper URL/component preparation and external Observe/geometry.
@@ -63,9 +63,7 @@ Only canonical Rust output supplies source facts, geometry, units, evidence and 
 No action rights, freshness beyond actual observations, full-page visibility or padding
 is inferred. Partial/unknown/refusal meanings remain unchanged.
 ## UIB.WEB-FIRST-USE.BOUNDS
-Bootstrap has a10s overall deadline including its Observe bracket,2s max per CDP call,
-32 calls,128 enumerated targets,64KiB per text reply/256KiB total per connection, and
-at most16 unsolicited events. Check byte bounds before JSON parse. Native WebSocket/
+URL-mode bootstrap uses the browser-session deadlines and 64KiB per reply/256KiB cumulative ingress. @11 removes the duplicate 32-call, 128-target and 16-event admission rules under the user capacity instruction. Each event still consumes bytes before parsing and cannot satisfy a pending reply. A second exact page remains ambiguous. Check byte bounds before JSON parse. Native WebSocket/
 browser allocations are opaque tooling/SDK costs, not a Rust allocator or browser RSS cap.
 Each global uniqueness walk runs to completion, a proved refusal, its 1000ms deadline, or an explicitly supplied --max-visited-nodes budget (positive decimal safe integer). There is no default visit or depth ceiling. Ordinal bookkeeping has at most one type-counter increment per visited Element; parent, namespace and type-counter entries are each bounded by visited count; all nodes, including text/comments, still consume traversal quota. Multiple parents can produce ambiguity; an early match never bypasses exhaustion. Qualify large, deep and late-duplicate documents for IDs and classes, caller-limited visits and remounts after Observe.
 @9 follows the same 2026-12-10 instruction after the 0.17.0 panel collection refusal. Before dispatch, count light-DOM nodes, Elements and maximum relative depth under the original held root. Transmit counts only, without names, values, styles or authored script. Refuse on identity loss, deadline, invalid counts or unrepresentable wire arithmetic.

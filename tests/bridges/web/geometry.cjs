@@ -162,7 +162,7 @@ function parseFirstUse(argv){
 class BootstrapCdp{
   constructor(endpoint,deadline,budget={calls:0,events:0}){
     this.budget=budget;
-    this.deadline=deadline;this.sequence=0;this.bytes=0;this.events=0;this.pending=null;this.fatal=null;
+    this.deadline=deadline;this.sequence=0;this.bytes=0;this.pending=null;this.fatal=null;
     this.socket=new WebSocket(endpoint);
     this.closed=new Promise(resolve=>this.socket.addEventListener('close',resolve,{once:true}));
     this.ready=new Promise((resolve,reject)=>{
@@ -174,12 +174,13 @@ class BootstrapCdp{
     this.socket.addEventListener('error',()=>fail(failure('cdp_connection_failed',1)));
     this.socket.addEventListener('close',()=>fail(failure('cdp_connection_closed',1)));
     this.socket.addEventListener('message',event=>{
+      if(this.fatal)return;
       if(typeof event.data!=='string')return fail(failure('cdp_invalid_reply'));
       const bytes=Buffer.byteLength(event.data);this.bytes+=bytes;
       if(bytes>65536||this.bytes>262144)return fail(failure('bootstrap_limit',2));
       let reply;try{reply=JSON.parse(event.data);}catch{return fail(failure('cdp_invalid_reply'));}
       if(!reply||typeof reply!=='object'||Array.isArray(reply))return fail(failure('cdp_invalid_reply'));
-      if(!('id' in reply)){if(++this.budget.events>16)fail(failure('bootstrap_limit',2));return;}
+      if(!('id' in reply)){this.budget.events++;return;}
       if(!this.pending||reply.id!==this.pending.id)return fail(failure('cdp_uncorrelated_reply'));
       if(reply.sessionId!==this.pending.sessionId)return fail(failure('cdp_wrong_session'));
       if(reply.error)this.pending.reject(failure('target_unresolved'));
@@ -194,7 +195,8 @@ class BootstrapCdp{
   }
   async send(method,params={},sessionId=undefined){
     if(this.fatal)throw this.fatal;
-    if(++this.budget.calls>32)throw failure('bootstrap_limit',2);
+    if(!Number.isSafeInteger(this.sequence+1))throw failure('bootstrap_limit',2);
+    this.budget.calls++;
     const id=++this.sequence,wire=JSON.stringify({id,method,params,...(sessionId===undefined?{}:{sessionId})});
     if(Buffer.byteLength(wire)>16384)throw failure('bootstrap_limit',2);
     // Teardown gets its own bounded allowance; it performs no collection.
@@ -286,13 +288,16 @@ async function openBootstrap(options){
   async function target(){
     const result=await browser.send('Target.getTargets');
     if(!Array.isArray(result?.targetInfos))throw failure('cdp_invalid_reply');
-    if(result.targetInfos.length>128)throw failure('bootstrap_limit',2);
-    const matches=result.targetInfos.filter(t=>{
-      if(t?.type!=='page'||typeof t.url!=='string')return false;
-      try{return normalizePageUrl(t.url)===options.url;}catch{return false;}
-    });
-    if(matches.length!==1)throw failure(matches.length?'ambiguous_target':'target_unresolved');
-    return identity(matches[0].targetId);
+    let match;
+    for(const target of result.targetInfos){
+      if(target?.type!=='page'||typeof target.url!=='string')continue;
+      let url;try{url=normalizePageUrl(target.url);}catch{continue;}
+      if(url!==options.url)continue;
+      if(match)throw failure('ambiguous_target');
+      match=target;
+    }
+    if(!match)throw failure('target_unresolved');
+    return identity(match.targetId);
   }
   async function metadata(){
     const {targetInfo}=await page.send('Target.getTargetInfo');

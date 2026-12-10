@@ -130,8 +130,8 @@ async function offline(){
     FakeSocket.reply=q=>({id:q.id,result:'x'.repeat(33000)});c=await helper.BootstrapCdp.open(connection,performance.now()+5000);
     for(let i=0;i<7;i++)await c.send('test');await rejects(()=>c.send('test'),'bootstrap_limit');await c.close();
     FakeSocket.reply=q=>({id:q.id,result:{}});c=await helper.BootstrapCdp.open(connection,performance.now()+5000);
-    for(let i=0;i<32;i++)await c.send('test');await rejects(()=>c.send('test'),'bootstrap_limit');await c.close();
-    c=await helper.BootstrapCdp.open(connection,performance.now()+5000);for(let i=0;i<17;i++)c.socket.dispatchEvent(new MessageEvent('message',{data:'{"method":"event"}'}));await rejects(()=>c.send('test'),'bootstrap_limit');await c.close();
+    for(let i=0;i<33;i++)await c.send('test');assert.equal(c.budget.calls,33);await c.close();
+    c=await helper.BootstrapCdp.open(connection,performance.now()+5000);for(let i=0;i<17;i++)c.socket.dispatchEvent(new MessageEvent('message',{data:'{"method":"event"}'}));await c.send('test');assert.equal(c.budget.events,17);await c.close();
     FakeSocket.autoOpen=false;await rejects(()=>helper.BootstrapCdp.open(connection,performance.now()+20),'bootstrap_deadline');FakeSocket.autoOpen=true;
     FakeSocket.autoOpen=false;await rejects(()=>helper.BootstrapCdp.open(connection,performance.now()+1000,undefined,20),'browser_connection_timeout');FakeSocket.autoOpen=true;
     FakeSocket.reply=q=>({id:q.id,sessionId:'foreign',result:{}});
@@ -143,7 +143,15 @@ async function offline(){
     let mode='ok',frames=0;
     FakeSocket.reply=q=>{
       let result;
-      if(q.method==='Target.getTargets')result={targetInfos:mode==='missing'?[]:Array.from({length:mode==='ambiguous'?2:1},(_,i)=>({targetId:'target'+i,type:'page',url}))};
+      if(q.method==='Target.getTargets'){
+        const matches=mode==='missing'?0:mode==='ambiguous'?2:1;
+        const targets=Array.from({length:matches},(_,i)=>({targetId:'target'+i,type:'page',url}));
+        if(mode==='many'){
+          const other=Array.from({length:140},(_,i)=>({type:'page',targetId:'other'+i,url:'http://127.0.0.1/other'}));
+          targets.unshift(...other);
+        }
+        result={targetInfos:targets};
+      }
       else if(q.method==='Target.attachToTarget'){assert.equal(q.params.targetId,'target0');assert.equal(q.params.flatten,true);result={sessionId:'owned-session'};}
       else if(q.method==='Target.detachFromTarget'){assert.equal(q.params.sessionId,'owned-session');result={};}
       else if(q.method==='Target.getTargetInfo')result={targetInfo:{targetId:'target0',type:'page',url}};
@@ -162,6 +170,7 @@ async function offline(){
     for(const [which,expected] of [['missing','target_unresolved'],['ambiguous','ambiguous_target'],['stale-loader','stale_target'],['malformed-status','cdp_invalid_reply'],['closed-shadow','unsupported_scope']]){
       mode=which;frames=0;await rejects(()=>helper.openBootstrap(parsed),expected);assert(FakeSocket.sockets.every(s=>s.didClose));
     }
+    mode='many';const fromMany=await helper.openBootstrap(parsed);await fromMany.revalidate();await fromMany.close();
     mode='ok';const prepared=await helper.openBootstrap(parsed);assert.equal(prepared.args.root,42);assert.equal(prepared.binding.document,1);assert.equal(prepared.args.endpoint,connection);assert.equal(prepared.args.browserSession,true);assert(FakeSocket.sockets.every(s=>!s.endpoint.includes('/devtools/page/')));
     mode='remount';await rejects(()=>prepared.revalidate(),'stale_target');await prepared.close();assert(FakeSocket.sockets.every(s=>s.didClose));
     mode='ok';const boundary=await helper.openBootstrap(parsed);
